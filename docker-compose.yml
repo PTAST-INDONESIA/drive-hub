@@ -1,10 +1,10 @@
 services:
-  app:
-    image: ghcr.io/danucandra/drive-hub:latest
+  ast-drivehub:
+    image: ghcr.io/ptast-indonesia/drive-hub:${IMAGE_TAG:-latest}
     container_name: ast-drivehub
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${APP_PORT:-8080}:80"
+      - "127.0.0.1:${APP_PORT:-8086}:80"
     env_file:
       - .env
     volumes:
@@ -15,6 +15,11 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 volumes:
   drivehub_storage:

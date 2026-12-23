@@ -37,6 +37,7 @@
 /AGENTS.md
 /CLAUDE.md
 /README.md
+/DEPLOY_*.md
 *.log
 *.bak
 *.zip
