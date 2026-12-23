@@ -203,6 +203,14 @@ class AdminAttendanceReportTest extends TestCase
         $this->actingAs(User::query()->where('nik', 'GA001')->sole());
         $driver = User::query()->where('nik', 'DRV001')->sole()->driver;
         $session = WorkSession::query()->where('driver_id', $driver->id)->sole();
+        DB::table('return_assignments')
+            ->where('work_session_id', $session->id)
+            ->update([
+                'latitude' => -6.9712345,
+                'longitude' => 110.3312345,
+                'accuracy_meters' => 13.5,
+                'location_captured_at' => '2026-11-29 09:59:58.000000',
+            ]);
 
         $this->get('/admin/ga/reports/attendance/'.$session->id)->assertOk()
             ->assertSee('Detail laporan harian')->assertSee('Kembali ke Laporan')
@@ -221,10 +229,18 @@ class AdminAttendanceReportTest extends TestCase
                 'data.events.clock_out.location' => 'AST 2',
                 'data.events.clock_out.actor.role' => 'security',
                 'data.assignments.0.recipient' => 'Security',
-            ])->assertJsonMissingPaths(['data.events.clock_in.evidence', 'data.events.clock_out.evidence', 'data.correction_actions']);
+            ])->assertJsonMissingPaths([
+                'data.events.clock_in.evidence',
+                'data.events.clock_out.evidence',
+                'data.assignments.0.evidence',
+                'data.correction_actions',
+            ]);
         DB::table('role_permissions')->insert(['role' => 'ga', 'ability' => 'attendance.view']);
         $this->getJson('/api/v1/admin/reports/attendance/detail/'.$session->id)->assertOk()
             ->assertJsonPath('data.events.clock_in.evidence.accuracy_meters', 8)
+            ->assertJsonPath('data.assignments.0.evidence.latitude', -6.9712345)
+            ->assertJsonPath('data.assignments.0.evidence.longitude', 110.3312345)
+            ->assertJsonPath('data.assignments.0.evidence.accuracy_meters', 13.5)
             ->assertJsonPath('data.events.clock_out.evidence.accuracy_meters', null)
             ->assertJsonMissingPath('data.correction_actions');
         $this->getJson('/api/v1/admin/reports/attendance/detail/999999')->assertNotFound();

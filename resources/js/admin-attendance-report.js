@@ -416,21 +416,35 @@ const nameRole = (actor) => actor ? `${actor.name} · ${roleLabel[actor.role] ??
 const reportMeters = (value) => value == null ? '—' : `${number.format(value)} m`;
 const sourceLabel = (source) => source === 'master' ? 'Master Lokasi' : 'GPS perangkat';
 
-function assignmentTimeline(assignments, day) {
+function assignmentTimeline(assignments, day, canViewEvidence = false) {
     if (!assignments.length) return emptyDetail('Drive In Pulang belum dicatat.');
-    return `<ul class="timeline mb-0">${assignments.map((assignment, index) => `
+    return `<ul class="timeline mb-0">${assignments.map((assignment, index) => {
+        const title = index ? 'Perubahan pilihan pulang' : 'Drive In Pulang';
+        const fix = canViewEvidence ? assignment.evidence : null;
+        const gpsBlock = fix
+            ? `<div class="small text-body-secondary mt-1">${sourceLabel(assignment.source)}${
+                  fix.accuracy_meters == null ? '' : ` · ±${reportMeters(fix.accuracy_meters)}`
+              }</div>
+               <div class="small text-body-secondary">${coordinatesLabel(fix)}</div>
+               <button type="button" class="btn btn-sm btn-text-primary px-0 d-none" hidden data-map-point="${escape(assignment.id)}" aria-label="Lihat ${title} di peta">
+                   <i class="icon-base ti tabler-map-pin icon-16px me-1" aria-hidden="true"></i>Lihat di peta
+               </button>`
+            : '';
+        return `
         <li class="timeline-item timeline-item-transparent ${index === assignments.length - 1 ? 'border-transparent pb-0' : ''}">
             <span class="timeline-point timeline-point-${assignment.superseded_at ? 'secondary' : 'primary'}"></span>
             <div class="timeline-event">
                 <div class="timeline-header border-bottom mb-2">
-                    <h6 class="mb-0">${index ? 'Pilihan diperbarui' : 'Drive In Pulang'}</h6>
+                    <h6 class="mb-0">${title}</h6>
                     <small class="text-body-secondary">${reportTime(assignment.selected_at, day, true)} WIB</small>
                 </div>
                 <div class="fw-medium">${escape(assignment.destination)} · ${escape(assignment.recipient || '—')}</div>
                 <div>${escape([assignment.vehicle, assignment.plate_number].filter(Boolean).join(' · ') || '—')}</div>
-                <small class="text-body-secondary">Dipilih oleh ${escape(assignment.selected_by)}</small>
+                <small class="text-body-secondary d-block">Dipilih oleh ${escape(assignment.selected_by)}</small>
+                ${gpsBlock}
             </div>
-        </li>`).join('')}</ul>`;
+        </li>`;
+    }).join('')}</ul>`;
 }
 
 function revisionTable(revisions, day) {
@@ -506,33 +520,90 @@ export async function initializeAttendanceReportDetail(loadMapLibrary) {
                 <td>${escape(actor || '—')}</td>
                 <td>${reportTime(event?.received_at, day, true)}</td>
             </tr>`).join('');
-            field('assignments').innerHTML = assignmentTimeline(report.assignments, day);
+            field('assignments').innerHTML = assignmentTimeline(
+                report.assignments,
+                day,
+                report.can_view_location_evidence,
+            );
             field('revisions').innerHTML = revisionTable(report.revisions, day);
 
-            const points = report.can_view_location_evidence
-                ? actions.filter(({ event }) => event?.evidence)
+            const locationEntries = report.can_view_location_evidence
+                ? [
+                      ...(clockIn?.evidence
+                          ? [{
+                                id: clockIn.id,
+                                title: 'Clock In',
+                                source: clockIn.source,
+                                recorded_at: clockIn.recorded_at,
+                                context: `${clockIn.location} · ${clockIn.actor.name}`,
+                                evidence: clockIn.evidence,
+                            }]
+                          : []),
+                      ...report.assignments
+                          .map((assignment, index) =>
+                              assignment.evidence
+                                  ? {
+                                        id: assignment.id,
+                                        title: index ? 'Perubahan pilihan pulang' : 'Drive In Pulang',
+                                        source: assignment.source ?? 'gps',
+                                        recorded_at: assignment.selected_at,
+                                        context: [
+                                            assignment.selected_by,
+                                            `${assignment.destination} · ${assignment.recipient || '—'}`,
+                                            [assignment.vehicle, assignment.plate_number]
+                                                .filter(Boolean)
+                                                .join(' · '),
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' · '),
+                                        evidence: assignment.evidence,
+                                    }
+                                  : null,
+                          )
+                          .filter(Boolean),
+                      ...(clockOut?.evidence
+                          ? [{
+                                id: clockOut.id,
+                                title: 'Clock Out',
+                                source: clockOut.source,
+                                recorded_at: clockOut.recorded_at,
+                                context: `${clockOut.location} · ${clockOut.actor.name}`,
+                                evidence: clockOut.evidence,
+                            }]
+                          : []),
+                  ].sort((a, b) => String(a.recorded_at).localeCompare(String(b.recorded_at)))
                 : [];
             if (field('evidence')) {
-                field('evidence').innerHTML = points.length ? points.map(({ title, event }) => {
-                    const fix = event.evidence;
-                    return `<tr><th scope="row">${title}</th><td>${sourceLabel(event.source)}</td>
-                        <td><button type="button" class="btn btn-sm btn-label-primary d-none" hidden data-map-point="${escape(event.id)}" aria-label="Tampilkan ${title} di peta"><i class="icon-base ti tabler-map-pin me-1" aria-hidden="true"></i>Lihat</button> ${coordinatesLabel(fix)}</td>
+                field('evidence').innerHTML = locationEntries.length
+                    ? locationEntries
+                          .map((entry) => {
+                              const fix = entry.evidence;
+                              return `<tr><th scope="row">${entry.title}</th><td>${sourceLabel(entry.source)}</td>
+                        <td><button type="button" class="btn btn-sm btn-label-primary d-none" hidden data-map-point="${escape(entry.id)}" aria-label="Tampilkan ${entry.title} di peta"><i class="icon-base ti tabler-map-pin me-1" aria-hidden="true"></i>Lihat</button> ${coordinatesLabel(fix)}</td>
                         <td>${reportMeters(fix.accuracy_meters)}</td><td>${reportMeters(fix.distance_meters)}</td><td>${reportMeters(fix.radius_meters)}</td>
                         <td>${reportTime(fix.captured_at, day, true)}</td></tr>`;
-                }).join('') : '<tr><td colspan="7" class="text-center text-body-secondary">Belum ada koordinat tercatat.</td></tr>';
+                          })
+                          .join('')
+                    : '<tr><td colspan="7" class="text-center text-body-secondary">Belum ada koordinat tercatat.</td></tr>';
             }
 
             state('ready');
             if (root.querySelector('[data-attendance-map-panel]')) {
-                initializeAttendanceMap(root, points.map(({ title, event }) => ({
-                    ...event.evidence,
-                    id: event.id,
-                    title,
-                    time: `${preciseClock.format(new Date(event.recorded_at)).replaceAll('.', ':')} WIB`,
-                    context: `${event.location} · ${event.actor.name}`,
-                    evidence: event.evidence.accuracy_meters == null ? sourceLabel(event.source) :
-                        `Akurasi GPS ±${reportMeters(event.evidence.accuracy_meters)}`,
-                })), loadMapLibrary);
+                initializeAttendanceMap(
+                    root,
+                    locationEntries.map((entry) => ({
+                        ...entry.evidence,
+                        id: entry.id,
+                        title: entry.title,
+                        time: `${preciseClock.format(new Date(entry.recorded_at)).replaceAll('.', ':')} WIB`,
+                        context: entry.context,
+                        evidence:
+                            entry.evidence.accuracy_meters == null
+                                ? sourceLabel(entry.source)
+                                : `Akurasi GPS ±${reportMeters(entry.evidence.accuracy_meters)}`,
+                    })),
+                    loadMapLibrary,
+                );
             }
         } catch (reason) {
             root.querySelector('[data-report-detail-error]').textContent = apiMessage(reason);

@@ -41,15 +41,20 @@ class DriveHubOperationalJourneyTest extends TestCase
             'work_session_id' => $sessionId, 'destination_type' => $origin,
             'vehicle_id' => (string) $driver->default_vehicle_id,
             'passenger_id' => $originalUser ? (string) $originalUser->id : null,
+            'latitude' => -7.3100000, 'longitude' => 110.5100000, 'accuracy_meters' => 14.5,
+            'captured_at' => now('UTC')->subSecond()->format('Y-m-d\TH:i:s.v\Z'),
             'idempotency_key' => Str::uuid()->toString(),
         ];
         $assignment = $this->postJson($driveIn, $payload)->assertCreated()->json('data.id');
 
         $closer = $security;
         if ($originalUser) {
+            $this->travel(5)->minutes();
             $replacement = Passenger::factory()->create();
             $assignment = $this->patchJson($driveIn, [
                 ...$payload, 'expected_assignment_id' => $assignment, 'passenger_id' => (string) $replacement->id,
+                'latitude' => -7.2200000, 'longitude' => 110.4800000, 'accuracy_meters' => 11.2,
+                'captured_at' => now('UTC')->subSecond()->format('Y-m-d\TH:i:s.v\Z'),
                 'idempotency_key' => Str::uuid()->toString(),
             ])->assertOk()->json('data.id');
             $this->flushSession();
@@ -58,7 +63,7 @@ class DriveHubOperationalJourneyTest extends TestCase
             $closer = $replacement->user;
         }
 
-        $this->travel(25)->minutes();
+        $this->travel($originalUser ? 20 : 25)->minutes();
         $this->flushSession();
         $this->actingAs($closer);
         $closePath = $originalUser ? '/api/v1/portal/mess-clock-out' : '/api/v1/admin/security/clock-out';
@@ -77,8 +82,34 @@ class DriveHubOperationalJourneyTest extends TestCase
         $this->flushSession();
         $this->actingAs(User::factory()->ga()->create());
         $detail = '/api/v1/admin/attendance/'.$sessionId;
-        $revision = $this->getJson($detail)->assertOk()->assertJsonPath('data.service_date', '2026-12-05')
-            ->assertJsonPath('data.times.recognized.duration_minutes', 35)->json('data.correction_actions.revision');
+        $detailResponse = $this->getJson($detail)->assertOk()->assertJsonPath('data.service_date', '2026-12-05')
+            ->assertJsonPath('data.times.recognized.duration_minutes', 35)
+            ->assertJsonPath('data.timeline.1.type', 'drive_in')
+            ->assertJsonPath('data.timeline.1.location.source', 'gps')
+            ->assertJsonPath('data.timeline.1.location.latitude', -7.31)
+            ->assertJsonPath('data.timeline.1.location.longitude', 110.51);
+        if ($originalUser) {
+            $detailResponse
+                ->assertJsonPath('data.timeline.2.type', 'return_reassigned')
+                ->assertJsonPath('data.timeline.2.location.latitude', -7.22)
+                ->assertJsonPath('data.timeline.2.location.longitude', 110.48)
+                ->assertJsonPath('data.timeline.3.type', 'clock_out');
+        } else {
+            $detailResponse->assertJsonPath('data.timeline.2.type', 'clock_out');
+        }
+        $revision = $detailResponse->json('data.correction_actions.revision');
+
+        $reportDetail = $this->getJson('/api/v1/admin/reports/attendance/detail/'.$sessionId)
+            ->assertOk()
+            ->assertJsonPath('data.assignments.0.evidence.latitude', -7.31)
+            ->assertJsonPath('data.assignments.0.evidence.longitude', 110.51)
+            ->assertJsonPath('data.assignments.0.evidence.distance_meters', null)
+            ->assertJsonPath('data.assignments.0.evidence.radius_meters', null);
+        if ($originalUser) {
+            $reportDetail
+                ->assertJsonPath('data.assignments.1.evidence.latitude', -7.22)
+                ->assertJsonPath('data.assignments.1.evidence.longitude', 110.48);
+        }
         $this->postJson($detail.'/corrections', [
             'revision' => $revision, 'end_at' => '2026-12-05T17:03:00Z', 'reason' => 'Waktu diperiksa GA.',
         ])->assertCreated()->assertJsonPath('data.recognized.duration_minutes', 33);

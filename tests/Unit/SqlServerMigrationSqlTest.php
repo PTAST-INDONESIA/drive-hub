@@ -54,6 +54,8 @@ class SqlServerMigrationSqlTest extends TestCase
         $this->assertStringContainsString('distance_meters between 0 and radius_meters_snapshot', $sql);
         $this->assertStringContainsString('isjson(selection_snapshot) = 1', $sql);
         $this->assertStringContainsString('create unique index return_assignments_one_current_per_session on return_assignments (work_session_id) where superseded_at is null', $sql);
+        $this->assertStringContainsString('add constraint return_assignments_gps_check check', $sql);
+        $this->assertStringContainsString('location_captured_at datetime2(6) null', $sql);
     }
 
     public function test_security_role_and_report_rescheduling_are_part_of_the_new_schema(): void

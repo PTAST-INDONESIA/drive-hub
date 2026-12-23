@@ -19,13 +19,23 @@ class ReturnDriveInTest extends TestCase
 
     private const string ENDPOINT = '/api/v1/portal/drive-in-return';
 
-    private function selection(WorkSession $session, Driver $driver, ?Passenger $passenger = null): array
-    {
+    private function selection(
+        WorkSession $session,
+        Driver $driver,
+        ?Passenger $passenger = null,
+        float $latitude = -7.2345678,
+        float $longitude = 110.6543210,
+        float $accuracy = 12.5,
+    ): array {
         return [
             'work_session_id' => (string) $session->id,
             'destination_type' => $passenger ? 'MESS' : 'AST',
             'passenger_id' => $passenger ? (string) $passenger->id : null,
             'vehicle_id' => (string) $driver->default_vehicle_id,
+            'latitude' => $latitude,
+            'longitude' => $longitude,
+            'accuracy_meters' => $accuracy,
+            'captured_at' => now('UTC')->subSecond()->format('Y-m-d\TH:i:s.v\Z'),
             'idempotency_key' => Str::uuid()->toString(),
         ];
     }
@@ -297,5 +307,87 @@ class ReturnDriveInTest extends TestCase
         $this->assertDatabaseCount('audit_logs', 1);
         $this->assertDatabaseHas('audit_logs', ['action' => 'attendance.return_selected']);
         $this->assertDatabaseMissing('audit_logs', ['action' => 'attendance.return_reassigned']);
+    }
+
+    public function test_drive_in_and_reassignment_require_valid_gps_anywhere_and_record_distinct_coordinates(): void
+    {
+        $this->freezeSecond();
+        $driver = Driver::factory()->withDefaultPassenger()->create();
+        $session = WorkSession::factory()->for($driver)->create();
+        $firstUser = $driver->defaultForPassengers()->sole();
+        $secondUser = Passenger::factory()->create();
+        $this->actingAs($driver->user);
+
+        // Missing GPS on POST is rejected.
+        $this->postJson(self::ENDPOINT, [
+            'work_session_id' => (string) $session->id,
+            'destination_type' => 'MESS',
+            'passenger_id' => (string) $firstUser->id,
+            'vehicle_id' => (string) $driver->default_vehicle_id,
+            'idempotency_key' => Str::uuid()->toString(),
+        ])->assertUnprocessable()->assertJsonValidationErrors(['latitude', 'longitude', 'accuracy_meters', 'captured_at']);
+
+        // Stale GPS (>120s) is rejected.
+        $stalePayload = array_replace(
+            $this->selection($session, $driver, $firstUser),
+            ['captured_at' => now('UTC')->subMinutes(3)->format('Y-m-d\TH:i:s.v\Z')],
+        );
+        $this->postJson(self::ENDPOINT, $stalePayload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['captured_at']);
+
+        // Valid GPS works anywhere without any master location / geofence restriction.
+        $firstPayload = $this->selection($session, $driver, $firstUser, -7.5432100, 110.9876500, 18.4);
+        $first = $this->postJson(self::ENDPOINT, $firstPayload)
+            ->assertCreated()
+            ->assertJsonPath('data.location.latitude', -7.54321)
+            ->assertJsonPath('data.location.longitude', 110.98765)
+            ->assertJsonPath('data.location.accuracy_meters', 18.4)
+            ->json('data');
+
+        // Replaying same idempotency_key with altered GPS conflicts.
+        $this->postJson(self::ENDPOINT, array_replace($firstPayload, ['latitude' => -7.0]))->assertConflict();
+
+        // Missing GPS on PATCH (Ubah pilihan) is also rejected.
+        $this->travel(5)->minutes();
+        $this->patchJson(self::ENDPOINT, [
+            'work_session_id' => (string) $session->id,
+            'expected_assignment_id' => $first['id'],
+            'destination_type' => 'MESS',
+            'passenger_id' => (string) $secondUser->id,
+            'vehicle_id' => (string) $driver->default_vehicle_id,
+            'idempotency_key' => Str::uuid()->toString(),
+        ])->assertUnprocessable()->assertJsonValidationErrors(['latitude', 'longitude', 'accuracy_meters', 'captured_at']);
+
+        // Valid GPS on PATCH records a second distinct GPS fix while keeping the original fix intact.
+        $secondPayload = $this->selection($session, $driver, $secondUser, -7.1234567, 110.4567890, 9.25)
+            + ['expected_assignment_id' => $first['id']];
+        $second = $this->patchJson(self::ENDPOINT, $secondPayload)
+            ->assertOk()
+            ->assertJsonPath('data.location.latitude', -7.1234567)
+            ->assertJsonPath('data.location.longitude', 110.456789)
+            ->assertJsonPath('data.location.accuracy_meters', 9.25)
+            ->json('data');
+
+        $this->assertDatabaseHas('return_assignments', [
+            'id' => $first['id'],
+            'latitude' => -7.54321,
+            'longitude' => 110.98765,
+            'accuracy_meters' => 18.4,
+        ]);
+        $this->assertDatabaseHas('return_assignments', [
+            'id' => $second['id'],
+            'latitude' => -7.1234567,
+            'longitude' => 110.456789,
+            'accuracy_meters' => 9.25,
+        ]);
+
+        $selectedAudit = AuditLog::where('action', 'attendance.return_selected')->sole();
+        $this->assertSame(-7.54321, $selectedAudit->after_values['latitude']);
+        $this->assertSame(110.98765, $selectedAudit->after_values['longitude']);
+
+        $reassignedAudit = AuditLog::where('action', 'attendance.return_reassigned')->sole();
+        $this->assertSame(-7.1234567, $reassignedAudit->after_values['latitude']);
+        $this->assertSame(110.456789, $reassignedAudit->after_values['longitude']);
     }
 }

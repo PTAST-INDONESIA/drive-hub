@@ -31,10 +31,12 @@ class AdminDailyAttendanceReportResource extends JsonResource
                 'clock_in' => $this->event($clockIn, $includeEvidence),
                 'clock_out' => $this->event($clockOut, $includeEvidence),
             ],
-            'assignments' => $assignments->map(function (object $assignment): array {
+            'assignments' => $assignments->map(function (object $assignment) use ($includeEvidence): array {
                 $snapshot = json_decode($assignment->selection_snapshot, true, flags: JSON_THROW_ON_ERROR);
+                $hasLocation = $assignment->latitude !== null && $assignment->longitude !== null;
 
                 return [
+                    'id' => 'return-'.$assignment->id,
                     'destination' => $assignment->destination_type,
                     'recipient' => $assignment->destination_type === 'AST' ? 'Security' : ($snapshot['user_name'] ?? null),
                     'vehicle' => trim(($snapshot['brand'] ?? '').' '.($snapshot['model'] ?? '')),
@@ -42,6 +44,15 @@ class AdminDailyAttendanceReportResource extends JsonResource
                     'selected_by' => $snapshot['driver_name'] ?? $assignment->actor_name,
                     'selected_at' => $this->timestamp($assignment->selected_at),
                     'superseded_at' => $this->timestamp($assignment->superseded_at),
+                    ...($hasLocation ? ['source' => 'gps'] : []),
+                    ...($includeEvidence && $hasLocation ? ['evidence' => [
+                        'latitude' => (float) $assignment->latitude,
+                        'longitude' => (float) $assignment->longitude,
+                        'accuracy_meters' => $assignment->accuracy_meters === null ? null : (float) $assignment->accuracy_meters,
+                        'distance_meters' => null,
+                        'radius_meters' => null,
+                        'captured_at' => $this->timestamp($assignment->location_captured_at),
+                    ]] : []),
                 ];
             })->all(),
             'revisions' => $revisions->map(fn (AttendanceRevision $revision): array => [

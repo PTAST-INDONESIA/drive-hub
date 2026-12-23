@@ -30,10 +30,25 @@ final readonly class AttendanceGpsFix
 
     public function matches(object $event): bool
     {
-        return (float) $event->latitude === $this->latitude
+        return $event->latitude !== null
+            && $event->longitude !== null
+            && $event->accuracy_meters !== null
+            && $event->location_captured_at !== null
+            && (float) $event->latitude === $this->latitude
             && (float) $event->longitude === $this->longitude
             && (float) $event->accuracy_meters === $this->accuracy
             && CarbonImmutable::parse($event->location_captured_at, 'UTC')->equalTo($this->capturedAt);
+    }
+
+    /** @return array{latitude: float, longitude: float, accuracy_meters: float, location_captured_at: string} */
+    public function rawEvidence(): array
+    {
+        return [
+            'latitude' => $this->latitude,
+            'longitude' => $this->longitude,
+            'accuracy_meters' => $this->accuracy,
+            'location_captured_at' => $this->capturedAt->format('Y-m-d H:i:s.u'),
+        ];
     }
 
     /** @param array{id: string, name: string, type: string, distance_meters: float, radius_meters: int} $location */

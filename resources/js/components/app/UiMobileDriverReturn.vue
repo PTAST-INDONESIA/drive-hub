@@ -12,6 +12,7 @@ import UiMobileState from './UiMobileState.vue';
 import UiMobileStatus from './UiMobileStatus.vue';
 import { portalTime } from '@/lib/mobile-portal';
 import { isAttendanceRetryable } from '@/lib/attendance-sync';
+import { GpsReadError, gpsMessages, readGps, type GpsFix } from '@/lib/gps';
 import { createUuid } from '@/lib/uuid';
 import { apiErrors, apiMessage, http } from '@/services/http';
 import { usePendingAttendance } from '@/composables/usePendingAttendance';
@@ -48,7 +49,7 @@ interface ReturnStatus {
     }[];
 }
 
-interface ReturnSelection {
+interface ReturnSelection extends GpsFix {
     work_session_id: string;
     expected_assignment_id?: string;
     destination_type: Destination;
@@ -61,6 +62,7 @@ const endpoint = '/portal/drive-in-return';
 const status = ref<ReturnStatus | null>(null);
 const loading = ref(true);
 const loadError = ref('');
+const readingGps = ref(false);
 const saving = ref(false);
 const editing = ref(false);
 const saveError = ref('');
@@ -74,7 +76,8 @@ const vehicleId = ref('');
 let loadVersion = 0;
 const heading = ref<HTMLElement | null>(null);
 const assignment = computed(() => status.value?.assignment);
-const controlsLocked = computed(() => saving.value || pending.value !== null);
+const busy = computed(() => readingGps.value || saving.value);
+const controlsLocked = computed(() => busy.value || pending.value !== null);
 const destinations = [
     { value: 'AST', label: 'AST' },
     { value: 'MESS', label: 'MESS' },
@@ -186,19 +189,40 @@ async function load(): Promise<void> {
 }
 
 async function submit(): Promise<void> {
-    if (saving.value) return;
+    if (busy.value) return;
     let attempt = sync.restore();
     const sessionId = status.value?.session_id;
     if (!attempt) {
         if (loading.value || (assignment.value && !editing.value) || !sessionId || !canSubmit.value)
             return;
         if (destination.value !== 'AST' && destination.value !== 'MESS') return;
+
+        readingGps.value = true;
+        saveError.value = '';
+        fieldErrors.value = {};
+        let fix: GpsFix;
+        try {
+            fix = await readGps(window.isSecureContext, navigator.geolocation, request.signal);
+        } catch (error) {
+            if (request.signal.aborted) return;
+            const kind = error instanceof GpsReadError ? error.kind : 'unavailable';
+            if (kind === 'cancelled') return;
+            const info = gpsMessages[kind];
+            saveError.value = info.message;
+            toast.error(info.title, { description: info.message, id: 'drive-in-return' });
+            return;
+        } finally {
+            if (!request.signal.aborted) readingGps.value = false;
+        }
+
+        if (request.signal.aborted) return;
         attempt = sync.keep({
             work_session_id: sessionId,
             ...(assignment.value ? { expected_assignment_id: assignment.value.id } : {}),
             destination_type: destination.value,
             passenger_id: destination.value === 'MESS' ? passengerId.value : null,
             vehicle_id: vehicleId.value,
+            ...fix,
             idempotency_key: createUuid(),
         });
     }
@@ -348,7 +372,7 @@ onScopeDispose(() => {
                 <Pencil :size="18" aria-hidden="true" />Ubah pilihan
             </UiMobileButton>
         </template>
-        <form v-else class="ui-mobile-form" :aria-busy="saving" @submit.prevent="submit">
+        <form v-else class="ui-mobile-form" :aria-busy="busy" @submit.prevent="submit">
             <UiMobilePicker
                 v-model="destination"
                 label="Tujuan"
@@ -398,9 +422,17 @@ onScopeDispose(() => {
                 >
                     Batal
                 </UiMobileButton>
-                <UiMobileButton type="submit" :disabled="!canSubmit" :loading="saving">
-                    {{ saving ? 'Menyimpan…' : editing ? 'Simpan perubahan' : 'Mulai Drive In' }}
-                    <ArrowDownLeft v-if="!saving && !editing" :size="18" aria-hidden="true" />
+                <UiMobileButton type="submit" :disabled="!canSubmit || busy" :loading="busy">
+                    {{
+                        readingGps
+                            ? 'Membaca lokasi…'
+                            : saving
+                              ? 'Menyimpan…'
+                              : editing
+                                ? 'Simpan perubahan'
+                                : 'Mulai Drive In'
+                    }}
+                    <ArrowDownLeft v-if="!busy && !editing" :size="18" aria-hidden="true" />
                 </UiMobileButton>
             </div>
         </form>

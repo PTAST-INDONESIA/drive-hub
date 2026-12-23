@@ -100,6 +100,15 @@ export async function initializeAttendanceDetail(loadMapLibrary) {
                     .join(' · ');
                 const time = eventTimeLabel(entry.recorded_at);
                 let details = '';
+                if (entry.selection) {
+                    details += selectionDetails(entry.selection)
+                        .map((line) => `<p class="small mb-1">${escape(line)}</p>`)
+                        .join('');
+                    if (entry.previous_selection) {
+                        const previous = selectionDetails(entry.previous_selection).join(' · ');
+                        details += `<p class="small text-body-secondary mb-1">Sebelumnya ${escape(previous)}</p>`;
+                    }
+                }
                 if (entry.location) {
                     const location = entry.location;
                     const source = location.source === 'gps' ? 'GPS perangkat' : 'Master lokasi';
@@ -107,29 +116,34 @@ export async function initializeAttendanceDetail(loadMapLibrary) {
                         location.accuracy_meters === null
                             ? source
                             : `${source} · ±${location.accuracy_meters.toLocaleString('id-ID')} m`;
+                    const selectionContext = entry.selection
+                        ? [
+                              entry.actor.name,
+                              ...selectionDetails(entry.selection),
+                              entry.previous_selection
+                                  ? `Sebelumnya ${selectionDetails(entry.previous_selection).join(' · ')}`
+                                  : null,
+                          ]
+                              .filter(Boolean)
+                              .join(' · ')
+                        : [location.name, entry.actor.name].filter(Boolean).join(' · ');
                     points.push({
                         ...location,
                         id: entry.id,
                         title,
                         time,
                         evidence,
-                        context: [location.name, entry.actor.name].filter(Boolean).join(' · '),
+                        context: selectionContext,
                     });
-                    details = `
-                    <p class="small fw-medium mb-1">${escape(location.name)}</p>
-                    <p class="small text-body-secondary mb-0">${escape(evidence)}</p>
+                    details += `${
+                        location.name
+                            ? `<p class="small fw-medium mb-1">${escape(location.name)}</p>`
+                            : ''
+                    }<p class="small text-body-secondary mb-0">${escape(evidence)}</p>
                     <p class="small text-body-secondary mb-1">${coordinatesLabel(location)}</p>
                     <button class="btn btn-sm btn-text-primary px-0 d-none" type="button" data-map-point="${escape(entry.id)}" aria-label="Lihat ${title} di peta" hidden>
                         <i class="icon-base ti tabler-map-pin icon-16px me-1" aria-hidden="true"></i>Lihat di peta
                     </button>`;
-                } else if (entry.selection) {
-                    details = selectionDetails(entry.selection)
-                        .map((line) => `<p class="small mb-1">${escape(line)}</p>`)
-                        .join('');
-                    if (entry.previous_selection) {
-                        const previous = selectionDetails(entry.previous_selection).join(' · ');
-                        details += `<p class="small text-body-secondary mb-0">Sebelumnya ${escape(previous)}</p>`;
-                    }
                 } else if (entry.correction) {
                     details = correctionDetails(entry.correction);
                 }

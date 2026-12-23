@@ -39,7 +39,11 @@ class AdminAttendanceDetailController extends Controller
         ]);
         $returns = DB::table('return_assignments as a')->join('users as u', 'u.id', '=', 'a.selected_by_user_id')
             ->where('a.work_session_id', $session->id)->orderBy('a.selected_at')->orderBy('a.id')
-            ->get(['a.selected_at', 'a.destination_type', 'a.selection_snapshot', 'u.name as actor_name']);
+            ->get([
+                'a.id', 'a.selected_at', 'a.destination_type', 'a.selection_snapshot',
+                'a.latitude', 'a.longitude', 'a.accuracy_meters', 'a.location_captured_at',
+                'u.name as actor_name',
+            ]);
         $lastSelection = null;
         $returnTimeline = $returns->map(function (object $assignment) use (&$lastSelection): array {
             $snapshot = json_decode($assignment->selection_snapshot, true, flags: JSON_THROW_ON_ERROR);
@@ -50,11 +54,24 @@ class AdminAttendanceDetailController extends Controller
                 'plate_number' => $snapshot['plate_number'] ?? null,
             ];
             $entry = [
+                'id' => 'return-'.$assignment->id,
                 'type' => $lastSelection === null ? 'drive_in' : 'return_reassigned',
                 'recorded_at' => CarbonImmutable::parse($assignment->selected_at, 'UTC')->toISOString(),
                 'actor' => ['name' => $snapshot['driver_name'] ?? $assignment->actor_name, 'role' => 'driver'],
                 'selection' => $selection,
                 'previous_selection' => $lastSelection,
+                ...($assignment->latitude !== null && $assignment->longitude !== null ? [
+                    'location' => [
+                        'name' => null,
+                        'source' => 'gps',
+                        'latitude' => (float) $assignment->latitude,
+                        'longitude' => (float) $assignment->longitude,
+                        'accuracy_meters' => $assignment->accuracy_meters === null ? null : (float) $assignment->accuracy_meters,
+                        'captured_at' => $assignment->location_captured_at === null
+                            ? null
+                            : CarbonImmutable::parse($assignment->location_captured_at, 'UTC')->toISOString(),
+                    ],
+                ] : []),
             ];
             $lastSelection = $selection;
 

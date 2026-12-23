@@ -224,6 +224,10 @@ class AdminAuditLogTest extends TestCase
             'destination_type' => 'MESS',
             'passenger_id' => (string) $passenger->id,
             'vehicle_id' => (string) $vehicle->id,
+            'latitude' => -6.2450000,
+            'longitude' => 107.1450000,
+            'accuracy_meters' => 11.5,
+            'captured_at' => now('UTC')->subSecond()->format('Y-m-d\TH:i:s.v\Z'),
             'idempotency_key' => Str::uuid()->toString(),
         ];
         $assignmentId = $this->postJson('/api/v1/portal/drive-in-return', $driveInPayload)->assertCreated()->json('data.id');
@@ -275,6 +279,10 @@ class AdminAuditLogTest extends TestCase
             'work_session_id' => $astSessionId,
             'destination_type' => 'AST',
             'vehicle_id' => (string) $vehicle->id,
+            'latitude' => -6.2410000,
+            'longitude' => 107.1410000,
+            'accuracy_meters' => 9.0,
+            'captured_at' => now('UTC')->subSecond()->format('Y-m-d\TH:i:s.v\Z'),
             'idempotency_key' => Str::uuid()->toString(),
         ])->assertCreated()->json('data.id');
 

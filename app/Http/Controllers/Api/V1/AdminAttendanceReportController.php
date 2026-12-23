@@ -154,7 +154,11 @@ class AdminAttendanceReportController extends Controller
             ->where('e.work_session_id', $session->id)->get(['e.*', 'actor.name as actor_name'])->keyBy('event_type');
         $assignments = DB::table('return_assignments as a')->join('users as actor', 'actor.id', '=', 'a.selected_by_user_id')
             ->where('a.work_session_id', $session->id)->orderBy('a.selected_at')->orderBy('a.id')
-            ->get(['a.destination_type', 'a.selection_snapshot', 'a.selected_at', 'a.superseded_at', 'actor.name as actor_name']);
+            ->get([
+                'a.id', 'a.destination_type', 'a.selection_snapshot', 'a.selected_at', 'a.superseded_at',
+                'a.latitude', 'a.longitude', 'a.accuracy_meters', 'a.location_captured_at',
+                'actor.name as actor_name',
+            ]);
         $revisions = AttendanceRevision::where('work_session_id', $session->id)
             ->with('revisedBy:id,name')->orderByDesc('revision_number')->get();
 

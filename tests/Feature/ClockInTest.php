@@ -212,6 +212,7 @@ class ClockInTest extends TestCase
         $this->travel(5)->minutes();
         $assignment = $this->postJson('/api/v1/portal/drive-in-return', [
             'work_session_id' => $session, 'destination_type' => 'AST', 'vehicle_id' => (string) $driver->default_vehicle_id,
+            ...$this->fix(),
             'idempotency_key' => Str::uuid()->toString(),
         ])->assertCreated()->json('data.id');
 

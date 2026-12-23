@@ -2,9 +2,7 @@
 
 namespace App\Http\Requests\Api\V1;
 
-use Illuminate\Foundation\Http\FormRequest;
-
-class StoreReturnDriveInRequest extends FormRequest
+class StoreReturnDriveInRequest extends AttendanceGpsRequest
 {
     public function authorize(): bool
     {
@@ -12,7 +10,7 @@ class StoreReturnDriveInRequest extends FormRequest
     }
 
     /** @return array<string, list<string>> */
-    public function rules(): array
+    protected function attendanceRules(): array
     {
         return [
             'work_session_id' => ['required', 'integer', 'min:1'],

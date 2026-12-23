@@ -85,13 +85,15 @@ class ReturnDriveInController extends Controller
     private function saveSelection(StoreReturnDriveInRequest $request, ?int $expectedAssignmentId): JsonResponse
     {
         $data = $request->validated();
+        $fix = $request->gpsFix();
+        $receivedAt = CarbonImmutable::now('UTC');
         $key = strtolower($data['idempotency_key']);
         $passengerId = isset($data['passenger_id']) ? (int) $data['passenger_id'] : null;
         $destination = $data['destination_type'];
         $vehicleId = (int) $data['vehicle_id'];
 
         try {
-            [$assignment, $status] = DB::transaction(function () use ($request, $data, $key, $destination, $passengerId, $vehicleId, $expectedAssignmentId): array {
+            [$assignment, $status] = DB::transaction(function () use ($request, $data, $fix, $receivedAt, $key, $destination, $passengerId, $vehicleId, $expectedAssignmentId): array {
                 $actor = User::lockForUpdate()->findOrFail($request->user()->id);
                 abort_unless($actor->role === 'driver' && $actor->is_active, 403, 'Akses tidak diizinkan.');
 
@@ -108,12 +110,15 @@ class ReturnDriveInController extends Controller
                         && (int) $previous->work_session_id === $session->id
                         && $previous->superseded_at === null
                         && ($previousSnapshot['previous_assignment_id'] ?? null) === $expectedAssignmentId
-                        && $this->matchesSelection($previous, $destination, $passengerId, $vehicleId),
+                        && $this->matchesSelection($previous, $destination, $passengerId, $vehicleId)
+                        && $fix->matches($previous),
                         409, 'Permintaan Drive In Pulang sudah berubah. Periksa status layanan.',
                     );
 
                     return [$this->assignmentData($previous), 200];
                 }
+
+                $fix->validFor($receivedAt);
 
                 $current = $this->currentAssignment($session->id)->first();
                 if ($expectedAssignmentId === null) {
@@ -141,7 +146,7 @@ class ReturnDriveInController extends Controller
                     throw ValidationException::withMessages(['destination_type' => 'Akun Security belum tersedia. Hubungi admin.']);
                 }
 
-                $selectedAt = CarbonImmutable::now('UTC')->format('Y-m-d H:i:s.u');
+                $selectedAt = $receivedAt->format('Y-m-d H:i:s.u');
                 if ($current) {
                     $this->currentAssignment($session->id)->where('id', $current->id)->update(['superseded_at' => $selectedAt]);
                 }
@@ -162,7 +167,7 @@ class ReturnDriveInController extends Controller
                         'model' => $vehicle->model,
                         'previous_assignment_id' => $expectedAssignmentId,
                     ], JSON_THROW_ON_ERROR),
-                ]);
+                ] + $fix->rawEvidence());
                 $session->increment('lock_version');
 
                 $newAssignment = $this->assignmentData(DB::table('return_assignments')->find($id));
@@ -170,6 +175,9 @@ class ReturnDriveInController extends Controller
                     'driver_name' => $actor->name,
                     'driver_nik' => $actor->nik,
                     'service_date' => $session->service_date->toDateString(),
+                    'latitude' => $fix->latitude,
+                    'longitude' => $fix->longitude,
+                    'accuracy_meters' => round($fix->accuracy, 1),
                 ];
 
                 if ($current) {
@@ -252,7 +260,7 @@ class ReturnDriveInController extends Controller
         return User::where('role', 'security')->where('is_active', true)->exists();
     }
 
-    /** @return array{id: string, destination_type: string, passenger_id: ?string, vehicle_id: string, recipient_name: ?string, plate_number: string, vehicle_model: string, drive_in_at: string, selected_at: string} */
+    /** @return array<string, mixed> */
     private function assignmentData(object $assignment, ?string $driveInAt = null): array
     {
         $snapshot = json_decode($assignment->selection_snapshot, true, flags: JSON_THROW_ON_ERROR);
@@ -271,6 +279,16 @@ class ReturnDriveInController extends Controller
             'vehicle_model' => $snapshot['model'],
             'drive_in_at' => $driveInAt,
             'selected_at' => CarbonImmutable::parse($assignment->selected_at, 'UTC')->toISOString(),
+            ...($assignment->latitude !== null && $assignment->longitude !== null ? [
+                'location' => [
+                    'latitude' => (float) $assignment->latitude,
+                    'longitude' => (float) $assignment->longitude,
+                    'accuracy_meters' => $assignment->accuracy_meters === null ? null : (float) $assignment->accuracy_meters,
+                    'captured_at' => $assignment->location_captured_at === null
+                        ? null
+                        : CarbonImmutable::parse($assignment->location_captured_at, 'UTC')->toISOString(),
+                ],
+            ] : []),
         ];
     }
 
