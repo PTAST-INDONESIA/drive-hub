@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1.7
 # =============================================================================
 # AST DriveHub — Production Multi-Stage Dockerfile
 # Upgrade versi PHP di masa depan cukup ubah 1 baris ARG PHP_VERSION di bawah.
@@ -32,27 +33,38 @@ ENV DEBIAN_FRONTEND=noninteractive \
     COMPOSER_ALLOW_SUPERUSER=1 \
     COMPOSER_NO_INTERACTION=1
 
-# Install Nginx, Supervisor, and basic runtime utilities
+# Install Nginx, Supervisor, Microsoft ODBC Driver 18, and runtime utilities
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates \
         curl \
         git \
+        gnupg2 \
         nginx \
         supervisor \
+        unixodbc-dev \
         unzip \
+    && curl -fsSL https://packages.microsoft.com/keys/microsoft.asc \
+        | gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg \
+    && echo "deb [arch=amd64 signed-by=/usr/share/keyrings/microsoft-prod.gpg] https://packages.microsoft.com/debian/12/prod bookworm main" \
+        > /etc/apt/sources.list.d/mssql-release.list \
+    && apt-get update \
+    && ACCEPT_EULA=Y apt-get install -y --no-install-recommends msodbcsql18 \
     && rm -rf /var/lib/apt/lists/*
 
-# Install PHP extensions (including SQLite + Microsoft SQL Server ODBC 18 + Zip/Excel)
+# Install core PHP extensions (without unused gd/AVIF compile)
 COPY --from=mlocati/php-extension-installer:latest /usr/bin/install-php-extensions /usr/local/bin/
 RUN install-php-extensions \
         pdo_sqlite \
-        pdo_sqlsrv \
-        sqlsrv \
+        mbstring \
         zip \
-        gd \
         intl \
         bcmath \
         pcntl
+
+# Install Microsoft SQL Server drivers via official PIE (supports PHP 8.4/8.5/8.6+ without legacy PECL)
+RUN --mount=type=bind,from=ghcr.io/php/pie:bin,source=/pie,target=/usr/local/bin/pie \
+    pie install -n microsoft/sqlsrv \
+    && pie install -n microsoft/pdo_sqlsrv
 
 # Install Composer binary from official image
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
@@ -104,7 +116,7 @@ RUN rm -f /etc/nginx/sites-enabled/default \
     && ln -s /etc/nginx/sites-available/default /etc/nginx/sites-enabled/default \
     && sed -i 's/\r$//' /usr/local/bin/entrypoint.sh \
     && chmod +x /usr/local/bin/entrypoint.sh \
-    && php -r 'foreach (["pdo_sqlite","pdo_sqlsrv","sqlsrv","zip","gd","intl","bcmath","pcntl"] as $e) { if (!extension_loaded($e)) { fwrite(STDERR, "Missing PHP ext: $e\n"); exit(1); } } echo "ALL_PHP_EXT_OK\n";' \
+    && php -r 'foreach (["pdo_sqlite","pdo_sqlsrv","sqlsrv","mbstring","zip","intl","bcmath","pcntl"] as $e) { if (!extension_loaded($e)) { fwrite(STDERR, "Missing PHP ext: $e\n"); exit(1); } } echo "ALL_PHP_EXT_OK\n";' \
     && nginx -t \
     && php-fpm -t
 
