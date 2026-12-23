@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { CarFront, ChevronRight, Eye, EyeOff, UserRound } from '@lucide/vue';
+import { Car, ChevronRight, Eye, EyeOff, UserRound } from '@lucide/vue';
 import { toast } from 'vue-sonner';
 import UiMobileLoginSurface from '@/components/app/UiMobileLoginSurface.vue';
 import UiMobileButton from '@/components/app/UiMobileButton.vue';
@@ -164,7 +164,7 @@ async function signIn(): Promise<void> {
             @click="fillAccount(role)"
         >
             <span class="ui-mobile-choice-avatar" aria-hidden="true">
-                <CarFront v-if="role === 'driver'" :size="21" />
+                <Car v-if="role === 'driver'" :size="22" :stroke-width="1.85" />
                 <UserRound v-else :size="21" />
             </span>
             <span>

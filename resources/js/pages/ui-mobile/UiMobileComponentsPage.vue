@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
-import { ArrowLeft, ArrowRight, Check, CarFront, ChevronRight } from '@lucide/vue';
+import { ArrowLeft, ArrowRight, Check, Car, ChevronRight } from '@lucide/vue';
 import { toast } from 'vue-sonner';
 import UiMobileButton from '@/components/app/UiMobileButton.vue';
 import UiMobileField from '@/components/app/UiMobileField.vue';
@@ -280,7 +280,7 @@ function resolveReturn(): void {
                     <h3>{{ summary.label }}</h3>
                     <p>Jemput {{ summary.time }}</p>
                     <div class="ui-mobile-summary-foot">
-                        <span><CarFront :size="18" aria-hidden="true" />H 1699 PQ</span
+                        <span><Car :size="19" :stroke-width="1.85" aria-hidden="true" />H 1699 PQ</span
                         ><strong>AST 1</strong>
                     </div>
                 </div>

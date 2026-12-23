@@ -6,7 +6,7 @@
         <meta name="theme-color" content="#164e4a">
         <meta name="description" content="AST DriveHub, PT AST Indonesia.">
         <meta name="robots" content="noindex, nofollow">
-        <title>AST DriveHub · Portal sopir</title>
+        <title>AST DriveHub</title>
         <link rel="icon" href="{{ asset('favicon.svg') }}?v=ast-original-logo-large" type="image/svg+xml">
         @vite('resources/js/app.ts')
     </head>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureRole;
 use Illuminate\Foundation\Application;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn (Request $request): string => route('login', $request->is('admin/*', 'driver', 'driver/*', 'user', 'user/*')
             ? ['next' => $request->getRequestUri()]
             : []));
+        $middleware->append(AddSecurityHeaders::class);
         $middleware->alias([
             'account.active' => EnsureActiveAccount::class,
             'role' => EnsureRole::class,

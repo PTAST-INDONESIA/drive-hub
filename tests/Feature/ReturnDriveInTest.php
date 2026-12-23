@@ -96,25 +96,61 @@ class ReturnDriveInTest extends TestCase
             ->assertJsonPath('data.default_passenger_id', (string) $mess->id);
     }
 
-    public function test_multiple_mess_users_only_reuse_the_last_completed_recipient_when_still_a_default(): void
+    public function test_multiple_mess_users_default_to_first_then_remember_last_default_even_after_non_default_trip(): void
     {
         $this->freezeSecond();
         $driver = Driver::factory()->create(['default_vehicle_origin' => 'MESS']);
-        Passenger::factory()->create(['default_driver_id' => $driver->id]);
-        $second = Passenger::factory()->create(['default_driver_id' => $driver->id]);
-        $other = Passenger::factory()->create();
-        $session = WorkSession::factory()->for($driver)->create();
-        $this->actingAs($driver->user)->getJson(self::ENDPOINT)->assertOk()->assertJsonPath('data.default_destination', 'MESS')
-            ->assertJsonPath('data.default_passenger_id', null);
+        $first = Passenger::factory()->for(User::factory()->passenger()->state(['name' => 'Mr Alpha']), 'user')
+            ->create(['default_driver_id' => $driver->id]);
+        $second = Passenger::factory()->for(User::factory()->passenger()->state(['name' => 'Mr Bravo']), 'user')
+            ->create(['default_driver_id' => $driver->id]);
+        $third = Passenger::factory()->for(User::factory()->passenger()->state(['name' => 'Mr Charlie']), 'user')
+            ->create(['default_driver_id' => $driver->id]);
+        $other = Passenger::factory()->for(User::factory()->passenger()->state(['name' => 'Mr External']), 'user')
+            ->create();
 
-        foreach ([$second, $other] as $recipient) {
-            $this->postJson(self::ENDPOINT, $this->selection($session, $driver, $recipient))->assertCreated();
-            $session->update(['recognized_end_at' => now('UTC'), 'recognized_duration_minutes' => 60]);
-            $this->travel(1)->day();
-            $session = WorkSession::factory()->for($driver)->create();
-            $this->getJson(self::ENDPOINT)->assertOk()->assertJsonPath('data.default_destination', 'MESS')
-                ->assertJsonPath('data.default_passenger_id', $recipient->is($second) ? (string) $second->id : null);
-        }
+        // Belum ada perjalanan sebelumnya: langsung terpilih user default pertama.
+        $session = WorkSession::factory()->for($driver)->create();
+        $this->actingAs($driver->user)->getJson(self::ENDPOINT)->assertOk()
+            ->assertJsonPath('data.default_destination', 'MESS')
+            ->assertJsonPath('data.default_passenger_id', (string) $first->id);
+
+        // Mengantar user non-default sebelum pernah mengantar default: besoknya tetap fallback ke default pertama.
+        $this->postJson(self::ENDPOINT, $this->selection($session, $driver, $other))->assertCreated();
+        $session->update(['recognized_end_at' => now('UTC'), 'recognized_duration_minutes' => 60]);
+        $this->travel(1)->day();
+        $session = WorkSession::factory()->for($driver)->create();
+        $this->getJson(self::ENDPOINT)->assertOk()
+            ->assertJsonPath('data.default_passenger_id', (string) $first->id);
+
+        // Mengantar salah satu user default ($second): besoknya otomatis memilih $second.
+        $this->postJson(self::ENDPOINT, $this->selection($session, $driver, $second))->assertCreated();
+        $session->update(['recognized_end_at' => now('UTC'), 'recognized_duration_minutes' => 60]);
+        $this->travel(1)->day();
+        $session = WorkSession::factory()->for($driver)->create();
+        $this->getJson(self::ENDPOINT)->assertOk()
+            ->assertJsonPath('data.default_passenger_id', (string) $second->id);
+
+        // Mengantar user bukan default ($other): besoknya tetap kembali ke default terakhir ($second).
+        $this->postJson(self::ENDPOINT, $this->selection($session, $driver, $other))->assertCreated();
+        $session->update(['recognized_end_at' => now('UTC'), 'recognized_duration_minutes' => 60]);
+        $this->travel(1)->day();
+        $session = WorkSession::factory()->for($driver)->create();
+        $this->getJson(self::ENDPOINT)->assertOk()
+            ->assertJsonPath('data.default_passenger_id', (string) $second->id);
+
+        // Mengantar user default lain ($third): besoknya berpindah mengikuti default terakhir ($third).
+        $this->postJson(self::ENDPOINT, $this->selection($session, $driver, $third))->assertCreated();
+        $session->update(['recognized_end_at' => now('UTC'), 'recognized_duration_minutes' => 60]);
+        $this->travel(1)->day();
+        $session = WorkSession::factory()->for($driver)->create();
+        $this->getJson(self::ENDPOINT)->assertOk()
+            ->assertJsonPath('data.default_passenger_id', (string) $third->id);
+
+        // Bila $third tidak lagi menjadi default driver, otomatis kembali ke default terakhir yang masih aktif ($second).
+        $third->update(['default_driver_id' => null]);
+        $this->getJson(self::ENDPOINT)->assertOk()
+            ->assertJsonPath('data.default_passenger_id', (string) $second->id);
     }
 
     public function test_mess_can_use_another_active_mess_user_and_vehicle_and_preserves_a_snapshot(): void

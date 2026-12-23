@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import {
     ArrowDownLeft,
     ArrowUpRight,
-    CarFront,
+    Car,
     Check,
     Clock3,
     MapPin,
@@ -132,7 +132,7 @@ async function confirmDropoff(): Promise<void> {
                         <dd>{{ preview.profiles.driver.name }}</dd>
                     </div>
                     <div v-if="assignedVehicle">
-                        <dt><CarFront :size="17" aria-hidden="true" />Kendaraan</dt>
+                        <dt><Car :size="18" :stroke-width="1.85" aria-hidden="true" />Kendaraan</dt>
                         <dd>
                             {{ assignedVehicle.model
                             }}<small>{{ assignedVehicle.plateNumber }}</small>

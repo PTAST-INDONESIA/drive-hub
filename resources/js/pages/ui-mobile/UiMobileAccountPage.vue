@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onScopeDispose, ref, shallowRef } from 'vue';
 import { useRouter } from 'vue-router';
-import { CarFront, ChevronRight, LockKeyhole, LogOut, UserRound } from '@lucide/vue';
+import { Car, ChevronRight, LockKeyhole, LogOut, UserRound } from '@lucide/vue';
 import { toast } from 'vue-sonner';
 import UiMobileButton from '@/components/app/UiMobileButton.vue';
 import UiMobilePasswordSheet from '@/components/app/UiMobilePasswordSheet.vue';
@@ -172,7 +172,7 @@ async function signOut(): Promise<void> {
             aria-labelledby="ui-mobile-account-assignment-title"
         >
             <span class="ui-mobile-phase-icon">
-                <CarFront v-if="portal === 'driver'" :size="21" aria-hidden="true" />
+                <Car v-if="portal === 'driver'" :size="22" :stroke-width="1.85" aria-hidden="true" />
                 <UserRound v-else :size="21" aria-hidden="true" />
             </span>
             <div>

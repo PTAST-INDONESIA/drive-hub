@@ -37,19 +37,27 @@ class ReturnDriveInController extends Controller
             $busy = $this->activeReturns()->where('a.work_session_id', '<>', $session->id)->pluck('a.vehicle_id')->flip();
             $data['security_available'] = $this->securityAvailable();
             $passengers = $this->eligiblePassengers()->orderBy('p.id')->get(['p.id', 'p.default_driver_id', 'u.name']);
-            $messIds = $passengers->where('default_driver_id', $driver->id)->pluck('id')->map(fn ($id): string => (string) $id);
+            $sortedPassengers = $passengers->sortBy(
+                fn (object $passenger): array => [mb_strtolower((string) $passenger->name, 'UTF-8'), (int) $passenger->id],
+            )->values();
+            $defaultPassengerIds = $sortedPassengers
+                ->where('default_driver_id', $driver->id)
+                ->pluck('id')
+                ->map(fn ($id): int => (int) $id)
+                ->values();
             $data['default_destination'] = $driver->default_vehicle_origin;
             $data['default_passenger_id'] = match (true) {
-                $messIds->count() === 1 => $messIds->first(),
-                $messIds->count() > 1 => $this->lastMessPassenger($driver->id, $messIds->all()),
+                $defaultPassengerIds->count() === 1 => (string) $defaultPassengerIds->first(),
+                $defaultPassengerIds->count() > 1 => $this->lastDefaultMessPassenger($driver->id, $defaultPassengerIds->all())
+                    ?? (string) $defaultPassengerIds->first(),
                 default => null,
             };
-            $data['passengers'] = $passengers
+            $data['passengers'] = $sortedPassengers
                 ->map(fn (object $passenger): array => [
                     'id' => (string) $passenger->id,
                     'name' => $passenger->name,
                     'preferred' => (int) $passenger->default_driver_id === $driver->id,
-                ])->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
+                ])->values();
             $data['vehicles'] = Vehicle::orderBy('plate_number')->get(['id', 'plate_number', 'brand', 'model'])
                 ->map(fn (Vehicle $vehicle): array => [
                     'id' => (string) $vehicle->id,
@@ -222,15 +230,21 @@ class ReturnDriveInController extends Controller
             ->where('u.role', 'user')->where('u.is_active', true);
     }
 
-    /** @param list<string> $defaultPassengerIds */
-    private function lastMessPassenger(int $driverId, array $defaultPassengerIds): ?string
+    /** @param list<int> $defaultPassengerIds */
+    private function lastDefaultMessPassenger(int $driverId, array $defaultPassengerIds): ?string
     {
-        $lastPassenger = DB::table('return_assignments as a')->join('work_sessions as s', 's.id', '=', 'a.work_session_id')
-            ->where('s.driver_id', $driverId)->whereNotNull('s.recognized_end_at')
-            ->where('a.destination_type', 'MESS')->whereNull('a.superseded_at')
-            ->orderByDesc('s.recognized_end_at')->orderByDesc('a.id')->value('a.passenger_id');
+        $lastPassenger = DB::table('return_assignments as a')
+            ->join('work_sessions as s', 's.id', '=', 'a.work_session_id')
+            ->where('s.driver_id', $driverId)
+            ->whereNotNull('s.recognized_end_at')
+            ->where('a.destination_type', 'MESS')
+            ->whereNull('a.superseded_at')
+            ->whereIn('a.passenger_id', $defaultPassengerIds)
+            ->orderByDesc('s.recognized_end_at')
+            ->orderByDesc('a.id')
+            ->value('a.passenger_id');
 
-        return in_array((string) $lastPassenger, $defaultPassengerIds, true) ? (string) $lastPassenger : null;
+        return $lastPassenger === null ? null : (string) $lastPassenger;
     }
 
     private function securityAvailable(): bool
