@@ -48,7 +48,10 @@
             <div class="bs-stepper-header" role="tablist">
                 <div class="step active" data-step-indicator="1">
                     <button type="button" class="step-trigger" role="tab" aria-selected="true" tabindex="-1">
-                        <span class="bs-stepper-circle">1</span>
+                        <span class="bs-stepper-circle">
+                            <span class="setup-step-num">1</span>
+                            <i class="icon-base ti tabler-check setup-step-check" aria-hidden="true"></i>
+                        </span>
                         <span class="bs-stepper-label">
                             <span class="bs-stepper-title">Kesiapan</span>
                         </span>
@@ -59,7 +62,10 @@
                 </div>
                 <div class="step" data-step-indicator="2">
                     <button type="button" class="step-trigger" role="tab" aria-selected="false" tabindex="-1">
-                        <span class="bs-stepper-circle">2</span>
+                        <span class="bs-stepper-circle">
+                            <span class="setup-step-num">2</span>
+                            <i class="icon-base ti tabler-check setup-step-check" aria-hidden="true"></i>
+                        </span>
                         <span class="bs-stepper-label">
                             <span class="bs-stepper-title">Database</span>
                         </span>
@@ -70,7 +76,10 @@
                 </div>
                 <div class="step" data-step-indicator="3">
                     <button type="button" class="step-trigger" role="tab" aria-selected="false" tabindex="-1">
-                        <span class="bs-stepper-circle">3</span>
+                        <span class="bs-stepper-circle">
+                            <span class="setup-step-num">3</span>
+                            <i class="icon-base ti tabler-check setup-step-check" aria-hidden="true"></i>
+                        </span>
                         <span class="bs-stepper-label">
                             <span class="bs-stepper-title">SMTP</span>
                         </span>
@@ -81,7 +90,10 @@
                 </div>
                 <div class="step" data-step-indicator="4">
                     <button type="button" class="step-trigger" role="tab" aria-selected="false" tabindex="-1">
-                        <span class="bs-stepper-circle">4</span>
+                        <span class="bs-stepper-circle">
+                            <span class="setup-step-num">4</span>
+                            <i class="icon-base ti tabler-check setup-step-check" aria-hidden="true"></i>
+                        </span>
                         <span class="bs-stepper-label">
                             <span class="bs-stepper-title">Akun IT</span>
                         </span>
@@ -396,27 +408,50 @@
                 </div>
 
                 {{-- SELESAI --}}
-                <div id="step-complete" class="content text-center py-4" data-step-panel="done" role="tabpanel">
-                    <div class="avatar avatar-xl mx-auto mb-4">
-                        <span class="avatar-initial rounded-circle bg-label-success">
-                            <i class="icon-base ti tabler-circle-check icon-36px" aria-hidden="true"></i>
-                        </span>
+                <div id="step-complete" class="content setup-done-panel" data-step-panel="done" role="tabpanel">
+                    <div class="setup-done-hero text-center">
+                        <div class="setup-done-emblem mx-auto mb-3" aria-hidden="true">
+                            <i class="icon-base ti tabler-check"></i>
+                        </div>
+                        <h2 class="h4 fw-semibold text-heading mb-1" data-done-title>Instalasi Selesai</h2>
+                        <p class="text-body-secondary mb-0" data-done-subtitle>AST DriveHub siap digunakan.</p>
                     </div>
-                    <h2 class="h4 mb-5">Setup Selesai</h2>
-                    <div class="border rounded p-4 text-start mx-auto mb-5" style="max-width: 500px; background-color: #f8f9fb;">
-                        <dl class="row mb-0 small">
-                            <dt class="col-4 text-body-secondary">Akun IT</dt>
-                            <dd class="col-8 fw-semibold mb-2" data-done-admin>—</dd>
-                            <dt class="col-4 text-body-secondary">NIK</dt>
-                            <dd class="col-8 mb-2" data-done-nik>—</dd>
-                            <dt class="col-4 text-body-secondary">Database</dt>
-                            <dd class="col-8 mb-0 text-break" data-done-db>—</dd>
-                        </dl>
+
+                    <div class="setup-done-summary border rounded-3 overflow-hidden my-6">
+                        <div class="row g-0 text-start">
+                            <div class="col-md-4 setup-done-cell">
+                                <div class="setup-done-kicker mb-2">
+                                    <i class="icon-base ti tabler-user-shield" aria-hidden="true"></i>
+                                    <span>Akun IT</span>
+                                </div>
+                                <div class="fw-semibold text-heading text-truncate" data-done-admin>—</div>
+                                <div class="small text-body-secondary font-monospace mt-1" data-done-nik>—</div>
+                            </div>
+                            <div class="col-md-4 setup-done-cell">
+                                <div class="setup-done-kicker mb-2">
+                                    <i class="icon-base ti tabler-database" aria-hidden="true"></i>
+                                    <span>Database</span>
+                                </div>
+                                <div class="fw-semibold text-heading text-truncate" data-done-db>—</div>
+                                <div class="small text-body-secondary font-monospace text-truncate mt-1" data-done-db-detail>—</div>
+                            </div>
+                            <div class="col-md-4 setup-done-cell">
+                                <div class="setup-done-kicker mb-2">
+                                    <i class="icon-base ti tabler-mail" aria-hidden="true"></i>
+                                    <span>Server SMTP</span>
+                                </div>
+                                <div class="fw-semibold text-heading text-truncate" data-done-smtp>Belum diatur</div>
+                                <div class="small text-body-secondary text-truncate mt-1" data-done-smtp-detail>Dapat diatur di menu IT</div>
+                            </div>
+                        </div>
                     </div>
-                    <a class="btn btn-primary" href="{{ route('login') }}" data-done-link>
-                        <span>Buka Dashboard IT</span>
-                        <i class="icon-base ti tabler-arrow-right icon-18px ms-2" aria-hidden="true"></i>
-                    </a>
+
+                    <div class="d-flex justify-content-center">
+                        <a class="btn btn-primary setup-done-cta" href="{{ route('login') }}" data-done-link>
+                            <span>Buka Dashboard IT</span>
+                            <i class="icon-base ti tabler-arrow-right icon-18px ms-2" aria-hidden="true"></i>
+                        </a>
+                    </div>
                 </div>
             </div>
         </section>

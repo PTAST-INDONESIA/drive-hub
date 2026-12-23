@@ -2,7 +2,7 @@
 # AST DriveHub — Production Multi-Stage Dockerfile
 # Upgrade versi PHP di masa depan cukup ubah 1 baris ARG PHP_VERSION di bawah.
 # =============================================================================
-ARG PHP_VERSION=8.5
+ARG PHP_VERSION=8.6
 ARG NODE_VERSION=22
 
 # -----------------------------------------------------------------------------

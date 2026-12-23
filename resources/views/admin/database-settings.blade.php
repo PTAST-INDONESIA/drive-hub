@@ -51,23 +51,15 @@
             </div>
             <div class="card-body pt-6">
                 <div class="row g-4">
-                    <div class="col-md-3">
+                    <div class="col-sm-6 col-lg-3">
                         <small class="text-body-secondary d-block mb-1">Database</small>
                         <div class="fw-semibold text-heading" data-db-info-driver>—</div>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-sm-6 col-lg-3">
                         <small class="text-body-secondary d-block mb-1">Versi</small>
                         <div class="fw-medium text-heading" data-db-info-version>—</div>
                     </div>
-                    <div class="col-md-3">
-                        <small class="text-body-secondary d-block mb-1">Sumber</small>
-                        <div class="fw-medium text-heading" data-db-info-source>—</div>
-                    </div>
-                    <div class="col-md-3">
-                        <small class="text-body-secondary d-block mb-1">Akun IT Utama</small>
-                        <div class="fw-medium text-heading" data-db-info-setup-admin>—</div>
-                    </div>
-                    <div class="col-12">
+                    <div class="col-lg-6">
                         <small class="text-body-secondary d-block mb-1">Host / Lokasi File</small>
                         <div class="fw-medium text-heading text-break" data-db-info-target>—</div>
                     </div>
@@ -354,7 +346,7 @@
                     </div>
                     <div class="modal-body">
                         <div class="border rounded p-3 mb-4 small">
-                            Memuat data master contoh: <strong>7 Lokasi, 16 Kendaraan, 15 Driver, 8 User, GA001, SEC001</strong> (tanpa IT001 &amp; tanpa riwayat absensi).
+                            Memuat data master contoh: <strong>7 Lokasi, 16 Kendaraan, 15 Driver, 8 User, GA001, SEC001</strong>.
                         </div>
                         <div>
                             <label class="form-label" for="db-demo-password">Kata Sandi Akun IT</label>

@@ -52,8 +52,9 @@
 }
 
 .setup-stepper .bs-stepper-header {
-    padding: 1.25rem 1.5rem;
+    padding: 1.25rem 1.75rem;
     gap: 0.5rem;
+    justify-content: space-between;
 }
 
 .setup-stepper .bs-stepper-content {
@@ -64,15 +65,97 @@
     cursor: default;
 }
 
-.setup-stepper.bs-stepper .step.crossed .bs-stepper-circle {
-    background-color: var(--bs-success-bg-subtle, #ddf6e8);
-    color: var(--bs-success, #28c76f);
+.setup-stepper .setup-step-check {
+    display: none;
+    font-size: 1.125rem;
 }
 
-.setup-stepper.bs-stepper .step.active .bs-stepper-circle {
+.setup-stepper.bs-stepper .bs-stepper-header .step.crossed .step-trigger .setup-step-num {
+    display: none;
+}
+
+.setup-stepper.bs-stepper .bs-stepper-header .step.crossed .step-trigger .setup-step-check {
+    display: inline-block;
+}
+
+.setup-stepper.bs-stepper .bs-stepper-header .step.crossed .step-trigger .bs-stepper-circle {
+    background-color: #e6f7ee;
+    color: #1f9d57;
+    border: 1px solid #bce8ce;
+}
+
+.setup-stepper.bs-stepper.is-complete .bs-stepper-header .step.crossed .step-trigger .bs-stepper-title {
+    color: var(--bs-heading-color);
+    font-weight: 600;
+}
+
+.setup-stepper.bs-stepper .bs-stepper-header .step.active .bs-stepper-circle {
     background-color: var(--bs-primary);
     color: #fff;
     box-shadow: 0 0.125rem 0.375rem rgba(24, 49, 83, 0.3);
+}
+
+/* Completion panel */
+.setup-done-panel {
+    padding: 0.75rem 0 0.25rem;
+}
+
+.setup-done-emblem {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 999px;
+    background-color: #eaf8f0;
+    border: 1px solid #bce8ce;
+    color: #1f9d57;
+    box-shadow: 0 0 0 6px rgba(40, 199, 111, 0.08);
+}
+
+.setup-done-emblem .icon-base {
+    font-size: 1.75rem;
+}
+
+.setup-done-summary {
+    background-color: #fafbfc;
+    border-color: var(--bs-border-color);
+}
+
+.setup-done-cell {
+    padding: 1.125rem 1.25rem;
+}
+
+.setup-done-cell + .setup-done-cell {
+    border-top: 1px solid var(--bs-border-color);
+}
+
+@media (min-width: 768px) {
+    .setup-done-cell + .setup-done-cell {
+        border-top: 0;
+        border-left: 1px solid var(--bs-border-color);
+    }
+}
+
+.setup-done-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--bs-secondary-color);
+}
+
+.setup-done-kicker .icon-base {
+    font-size: 0.95rem;
+    color: var(--bs-primary);
+}
+
+.setup-done-cta {
+    min-width: 220px;
+    padding-inline: 1.5rem;
 }
 
 /* Custom option cards for SQLite vs SQL Server */

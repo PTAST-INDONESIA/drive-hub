@@ -28,10 +28,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Setup PHP 8.5
+      - name: Setup PHP 8.6
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.5"
+          php-version: "8.6"
           extensions: pdo_sqlite, sqlite3, gd, zip, intl, bcmath, pcntl, mbstring, xml
           coverage: none
 

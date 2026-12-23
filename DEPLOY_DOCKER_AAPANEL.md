@@ -128,18 +128,22 @@ VITE_APP_NAME="${APP_NAME}"
    - **Target URL:** `http://127.0.0.1:8086`
    - **Sent Domain:** `$host`
    - Klik **Confirm / Submit**.
-4. Pada daftar Reverse Proxy `ast-drivehub`, klik tombol **Conf** (Config), lalu pastikan blok `location ^~ /` memakai konfigurasi berikut agar batas upload backup `.zip` (105 MB) lancar dan header `https` dari Nginx Proxy Manager tidak tertimpa menjadi `http`:
+4. Pada daftar Reverse Proxy `ast-drivehub`, klik tombol **Conf** (Config), lalu pastikan blok `location ^~ /` memakai konfigurasi berikut *(otomatis bekerja baik **dengan Nginx Proxy Manager** maupun **SSL langsung di aaPanel**)*:
 
 ```nginx
 location ^~ /
 {
+    set $forwarded_proto $http_x_forwarded_proto;
+    if ($forwarded_proto = "") {
+        set $forwarded_proto $scheme;
+    }
+
     proxy_pass http://127.0.0.1:8086;
     proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $http_x_real_ip;
+    proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+    proxy_set_header X-Forwarded-Proto $forwarded_proto;
     proxy_set_header X-Forwarded-Host $host;
-    proxy_set_header X-Forwarded-Port $http_x_forwarded_port;
 
     client_max_body_size 110M;
     proxy_read_timeout 180s;
@@ -198,11 +202,13 @@ proxy_request_buffering off;
 ## Cara Update, Rollback & Upgrade PHP
 
 ### Update Rutin (Saat Ada Build Baru dari GitHub Actions)
+
 1. Pastikan workflow GitHub Actions di `PTAST-INDONESIA/drive-hub` sudah hijau.
 2. Buka aaPanel → **Docker → Docker Compose** → pilih **`ast-drivehub`** → klik tombol **`Update Image`**.
 3. Selesai. Konfigurasi database (`installation.json`), SQLite, backup, dan log tetap aman di volume `drivehub_storage`, serta migrasi baru dijalankan otomatis.
 
 ### Rollback ke Versi Sebelumnya
+
 1. Lihat tag commit lama di GitHub → tab **Packages → `drive-hub`** (misal `sha-a1b2c3d`).
 2. Di aaPanel → **Docker → Docker Compose → `ast-drivehub`** → kotak **`.env`**, ubah:
    ```dotenv
@@ -211,6 +217,7 @@ proxy_request_buffering off;
 3. Klik **Save**, lalu klik **`Update Image`**.
 
 ### Upgrade Versi PHP di Masa Depan
+
 1. Ubah baris `ARG PHP_VERSION=8.5` di file `Dockerfile` (misal ke `8.6`), lalu push ke GitHub.
 2. GitHub Actions otomatis mengetes seluruh ekstensi (`pdo_sqlsrv`, `pdo_sqlite`, dsb.) dan smoke test container sebelum publish.
 3. Jika hijau, klik **`Update Image`** di aaPanel.
@@ -219,8 +226,8 @@ proxy_request_buffering off;
 
 ## Troubleshooting Singkat
 
-- **Error `419 Page Expired` saat login / submit Setup Wizard:**
-  Pastikan pada Reverse Proxy aaPanel terpasang `proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;` (bukan `$scheme`), dan di `.env` container terpasang `TRUSTED_PROXIES=*`, `APP_URL=https://drivehub.ast.co.id`, `SESSION_SECURE_COOKIE=true`.
+- **Error `419 Page Expired` atau CSS/JS tidak termuat (Mixed Content):**
+  Pastikan pada Reverse Proxy aaPanel terpasang blok `$forwarded_proto` di atas (`X-Forwarded-Proto $forwarded_proto`), dan di `.env` container terpasang `TRUSTED_PROXIES=*`, `APP_URL=https://...`, `SESSION_SECURE_COOKIE=true`.
 - **Error `413 Request Entity Too Large` saat impor backup `.zip`:**
   Pastikan `client_max_body_size 110M;` sudah terpasang di **keduanya**: Nginx Proxy Manager (tab Advanced) **dan** Reverse Proxy aaPanel (tombol Conf).
 - **Cek kesehatan container:** buka `https://drivehub.ast.co.id/up` (harus tampil halaman hijau `Application up` / HTTP 200).

@@ -255,21 +255,55 @@ function initSetupWizard(): void {
     const adminAlert = root.querySelector<HTMLElement>('[data-admin-alert]');
     const adminSubmitBtn = root.querySelector<HTMLButtonElement>('[data-admin-submit]');
 
+    const stepperEl = root.querySelector<HTMLElement>('[data-setup-stepper]');
     let currentStep: StepId = 1;
     let selectedDriver: DriverName = 'sqlite';
     let availableDrivers: Record<DriverName, boolean> = { sqlite: true, sqlsrv: false };
-    let configuredDriverLabel = 'SQLite';
+    let configuredDbEngine = 'SQLite';
+    let configuredDbDetail = 'drivehub.sqlite';
+    let configuredDbTitle = '';
+    let configuredSmtpStatus = 'Belum diatur';
+    let configuredSmtpDetail = 'Dapat diatur di menu IT';
     let reopenMode = false;
     let savedDbHasPassword = false;
     let savedDbSource: 'runtime' | 'env' | null = null;
     let savedDbDriver: string | null = null;
     let busy = false;
 
+    function applyDatabaseSummary(db: DatabaseSummary): void {
+        if (db.driver === 'sqlsrv') {
+            configuredDbEngine = 'SQL Server';
+            const hostPart = db.host ? (db.port ? `${db.host}:${db.port}` : db.host) : '';
+            const dbName = db.database ?? '';
+            configuredDbDetail = [hostPart, dbName].filter(Boolean).join(' · ') || 'SQL Server';
+            configuredDbTitle = configuredDbDetail;
+            return;
+        }
+
+        configuredDbEngine = 'SQLite';
+        const fullPath = db.database ?? '';
+        const baseName = fullPath.split(/[\\/]/).filter(Boolean).pop() ?? 'drivehub.sqlite';
+        configuredDbDetail = baseName;
+        configuredDbTitle = fullPath || baseName;
+    }
+
+    function applySmtpSummary(host: string | null, port?: number | string | null): void {
+        const cleanHost = (host ?? '').trim();
+        if (!cleanHost) {
+            configuredSmtpStatus = 'Belum diatur';
+            configuredSmtpDetail = 'Dapat diatur di menu IT';
+            return;
+        }
+        configuredSmtpStatus = 'Terkonfigurasi';
+        configuredSmtpDetail = port ? `${cleanHost}:${port}` : cleanHost;
+    }
+
     initPasswordToggles(root);
 
     function goToStep(step: StepId): void {
         currentStep = step;
         const numericStep = step === 'done' ? 5 : step;
+        stepperEl?.classList.toggle('is-complete', step === 'done');
 
         root?.querySelectorAll<HTMLElement>('[data-step-indicator]').forEach((el) => {
             const index = Number(el.dataset.stepIndicator);
@@ -481,10 +515,7 @@ function initSetupWizard(): void {
                         passInput.placeholder = 'Tersimpan';
                     }
                 }
-                configuredDriverLabel =
-                    savedDriver === 'sqlsrv'
-                        ? `SQL Server (${data.database.database ?? ''})`
-                        : 'SQLite';
+                applyDatabaseSummary(data.database);
             } else if (!availableDrivers.sqlite && availableDrivers.sqlsrv) {
                 selectDriver('sqlsrv');
             } else {
@@ -504,6 +535,9 @@ function initSetupWizard(): void {
                 if (fromAddr && data.smtp.from_address) fromAddr.value = data.smtp.from_address;
                 if (fromName && data.smtp.from_name) fromName.value = data.smtp.from_name;
                 syncSmtpCredentialsVisibility();
+                if (data.smtp_configured) {
+                    applySmtpSummary(data.smtp.host, data.smtp.port);
+                }
             }
 
             setHidden(reqWarning, req.ready);
@@ -620,10 +654,7 @@ function initSetupWizard(): void {
             }>(dbConfigureUrl, payload, { headers: csrfHeaders(), timeout: 60000 });
 
             const db = response.data.data.database;
-            configuredDriverLabel =
-                db.driver === 'sqlsrv'
-                    ? `SQL Server (${db.database ?? ''})`
-                    : `SQLite (${db.database ?? ''})`;
+            applyDatabaseSummary(db);
 
             showAlert(dbAlert, 'success', response.data.data.message);
             goToStep(3);
@@ -695,11 +726,13 @@ function initSetupWizard(): void {
 
         try {
             await ensureCsrfCookie();
+            const smtpPayload = readSmtpPayload();
             const response = await http.post<{ data: { message: string } }>(
                 smtpSaveUrl,
-                readSmtpPayload(),
+                smtpPayload,
                 { headers: csrfHeaders() },
             );
+            applySmtpSummary(String(smtpPayload.host ?? ''), Number(smtpPayload.port ?? 587));
             showAlert(smtpAlert, 'success', response.data.data.message);
             goToStep(4);
         } catch (error) {
@@ -756,14 +789,39 @@ function initSetupWizard(): void {
             );
 
             const result = response.data.data;
+            const doneTitle = root.querySelector<HTMLElement>('[data-done-title]');
+            const doneSubtitle = root.querySelector<HTMLElement>('[data-done-subtitle]');
             const doneAdmin = root.querySelector<HTMLElement>('[data-done-admin]');
             const doneNik = root.querySelector<HTMLElement>('[data-done-nik]');
             const doneDb = root.querySelector<HTMLElement>('[data-done-db]');
+            const doneDbDetail = root.querySelector<HTMLElement>('[data-done-db-detail]');
+            const doneSmtp = root.querySelector<HTMLElement>('[data-done-smtp]');
+            const doneSmtpDetail = root.querySelector<HTMLElement>('[data-done-smtp-detail]');
             const doneLink = root.querySelector<HTMLAnchorElement>('[data-done-link]');
 
-            if (doneAdmin) doneAdmin.textContent = result.admin.name;
-            if (doneNik) doneNik.textContent = result.admin.nik;
-            if (doneDb) doneDb.textContent = configuredDriverLabel;
+            if (doneTitle) {
+                doneTitle.textContent = reopenMode ? 'Pengaturan Disimpan' : 'Instalasi Selesai';
+            }
+            if (doneSubtitle) {
+                doneSubtitle.textContent = reopenMode
+                    ? 'Konfigurasi sistem berhasil diperbarui.'
+                    : 'AST DriveHub siap digunakan.';
+            }
+            if (doneAdmin) {
+                doneAdmin.textContent = result.admin.name;
+                doneAdmin.title = result.admin.name;
+            }
+            if (doneNik) doneNik.textContent = `NIK ${result.admin.nik}`;
+            if (doneDb) doneDb.textContent = configuredDbEngine;
+            if (doneDbDetail) {
+                doneDbDetail.textContent = configuredDbDetail;
+                doneDbDetail.title = configuredDbTitle || configuredDbDetail;
+            }
+            if (doneSmtp) doneSmtp.textContent = configuredSmtpStatus;
+            if (doneSmtpDetail) {
+                doneSmtpDetail.textContent = configuredSmtpDetail;
+                doneSmtpDetail.title = configuredSmtpDetail;
+            }
             if (doneLink) {
                 doneLink.href = result.redirect_url;
                 const label = doneLink.querySelector('span');

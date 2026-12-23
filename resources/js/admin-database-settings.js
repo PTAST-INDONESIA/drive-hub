@@ -213,17 +213,12 @@ export async function initializeDatabaseSettings() {
 
         root.querySelector('[data-db-info-driver]').textContent = driverLabel;
         root.querySelector('[data-db-info-version]').textContent = data.server_version || '—';
-        root.querySelector('[data-db-info-source]').textContent =
-            summary.source === 'runtime' ? 'Runtime' : '.env';
 
         const targetText =
             summary.driver === 'sqlsrv'
                 ? `${summary.host || '—'}${summary.port ? `:${summary.port}` : ''} · ${summary.database || '—'}`
                 : summary.database || '—';
         root.querySelector('[data-db-info-target]').textContent = targetText;
-        root.querySelector('[data-db-info-setup-admin]').textContent = data.setup_admin
-            ? `${data.setup_admin.name} (${data.setup_admin.nik})`
-            : '—';
 
         availableDrivers = {
             sqlite: Boolean(data.drivers?.sqlite?.available),
