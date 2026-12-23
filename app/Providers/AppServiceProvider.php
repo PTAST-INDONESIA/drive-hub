@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\AdminPermissions;
+use App\InstallationConfig;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(InstallationConfig::class);
     }
 
     /**
@@ -26,6 +27,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->app->make(InstallationConfig::class)->applyRuntimeDatabaseConfig();
+
         foreach (AdminPermissions::abilities() as $ability) {
             Gate::define($ability, fn (User $user): bool => $user->is_active && (
                 $user->role === 'it' || ($user->role === 'ga' && DB::table('role_permissions')
@@ -45,5 +48,6 @@ class AppServiceProvider extends ServiceProvider
         });
         RateLimiter::for('drivehub-password', fn (Request $request): Limit => Limit::perMinute(5)->by('password:'.$request->user()?->getAuthIdentifier().'|'.$request->ip())
         );
+        RateLimiter::for('drivehub-setup', fn (Request $request): Limit => Limit::perMinute(30)->by('setup:'.$request->ip()));
     }
 }

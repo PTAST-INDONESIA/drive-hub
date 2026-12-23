@@ -148,7 +148,7 @@ async function signOut(): Promise<void> {
     >
         <h1 id="ui-mobile-account-title" class="ui-mobile-sr-only">Akun</h1>
 
-        <div v-if="profile" class="ui-mobile-account-identity">
+        <div v-if="profile" class="ui-mobile-panel ui-mobile-account-identity">
             <span class="ui-mobile-profile-mark" aria-hidden="true">{{ initials }}</span>
             <div>
                 <h2>{{ profile.name }}</h2>

@@ -8,6 +8,10 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
+Route::get('/setup', fn () => response()->view('setup')->header('Cache-Control', 'no-store, private'))
+    ->middleware('setup.pending')
+    ->name('setup');
+
 Route::withoutMiddleware([
     StartSession::class,
     ShareErrorsFromSession::class,

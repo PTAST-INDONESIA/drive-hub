@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { ArrowRight, MapPin } from '@lucide/vue';
+import { ArrowRight, Clock3, LogIn, MapPin } from '@lucide/vue';
 import UiMobileButton from './UiMobileButton.vue';
 import UiMobileAttendanceSync from './UiMobileAttendanceSync.vue';
 import UiMobileLink from './UiMobileLink.vue';
@@ -25,24 +25,8 @@ const {
     clockIn,
 } = useDriverClockIn();
 const session = computed(() => attendance.value?.session);
-const completedSession = computed(() => attendance.value?.completed_session);
 const clockInOpen = ref(false);
 const workMinutes = ref(0);
-const duration = computed(() =>
-    session.value ? workMinutes.value : (completedSession.value?.duration_minutes ?? 0),
-);
-const dateFormat = new Intl.DateTimeFormat('id-ID', {
-    dateStyle: 'medium',
-    timeZone: 'Asia/Jakarta',
-});
-const serviceDay = computed(() =>
-    completedSession.value
-        ? dateFormat.format(new Date(`${completedSession.value.service_date}T00:00:00+07:00`))
-        : '',
-);
-const clockOutDay = computed(() =>
-    completedSession.value ? dateFormat.format(new Date(completedSession.value.clock_out_at)) : '',
-);
 
 watch(clockInOpen, (open) => {
     if (open) void checkLocation();
@@ -92,45 +76,41 @@ watch(session, (activeSession, _, onCleanup) => {
         description="Hubungi admin."
     />
     <div v-else class="ui-mobile-driver-day">
-        <section v-if="!session" aria-label="Clock In" :aria-busy="saving">
+        <section
+            v-if="!session"
+            class="ui-mobile-panel ui-mobile-driver-cta"
+            aria-labelledby="driver-clockin-title"
+            :aria-busy="saving"
+        >
+            <div class="ui-mobile-driver-cta-head">
+                <span class="ui-mobile-phase-icon" aria-hidden="true">
+                    <Clock3 :size="20" />
+                </span>
+                <h2 id="driver-clockin-title">Absensi</h2>
+            </div>
             <UiMobileButton :loading="saving" aria-haspopup="dialog" @click="clockInOpen = true">
+                <LogIn v-if="!saving" :size="18" aria-hidden="true" />
                 {{ saving ? 'Memproses Clock In…' : 'Clock In' }}
             </UiMobileButton>
             <p
                 v-if="saveError && !clockInOpen"
-                class="ui-mobile-field-message ui-mobile-work-action"
+                class="ui-mobile-field-message ui-mobile-field-message--danger"
                 role="alert"
             >
                 {{ saveError }}
             </p>
         </section>
-        <section
-            v-if="session || completedSession"
-            class="ui-mobile-panel"
-            aria-labelledby="driver-work-title"
-        >
+        <section v-else class="ui-mobile-panel" aria-labelledby="driver-work-title">
             <div class="ui-mobile-work-heading">
                 <div>
-                    <h2 id="driver-work-title">{{ session ? 'Waktu kerja' : 'Sesi terakhir' }}</h2>
+                    <h2 id="driver-work-title">Waktu kerja</h2>
                     <p class="ui-mobile-work-duration">
-                        {{ Math.floor(duration / 60) }}<small> jam </small>{{ duration % 60
-                        }}<small> menit</small>
+                        <span>{{ Math.floor(workMinutes / 60) }}<small> jam</small></span>
+                        <span>{{ workMinutes % 60 }}<small> menit</small></span>
                     </p>
-                    <time
-                        v-if="completedSession"
-                        class="ui-mobile-work-location"
-                        :datetime="completedSession.service_date"
-                        >{{ serviceDay }}</time
-                    >
                 </div>
-                <UiMobileStatus :tone="session?.return_started ? 'warning' : 'success'">
-                    {{
-                        session
-                            ? session.return_started
-                                ? 'Menunggu Clock Out'
-                                : 'Sedang bekerja'
-                            : 'Selesai'
-                    }}
+                <UiMobileStatus :tone="session.return_started ? 'warning' : 'success'">
+                    {{ session.return_started ? 'Menunggu Clock Out' : 'Sedang bekerja' }}
                 </UiMobileStatus>
             </div>
             <dl class="ui-mobile-work-times">
@@ -138,18 +118,13 @@ watch(session, (activeSession, _, onCleanup) => {
                     <dt>Clock In</dt>
                     <dd>
                         <strong
-                            ><time
-                                :datetime="session?.clock_in_at ?? completedSession?.clock_in_at"
-                                >{{
-                                    portalTime(
-                                        session?.clock_in_at ?? completedSession?.clock_in_at,
-                                    )
-                                }}</time
-                            ></strong
+                            ><time :datetime="session.clock_in_at">{{
+                                portalTime(session.clock_in_at)
+                            }}</time></strong
                         >
                     </dd>
                 </div>
-                <div v-if="session?.location_name">
+                <div v-if="session.location_name">
                     <dt>Lokasi Clock In</dt>
                     <dd>
                         <span
@@ -159,20 +134,8 @@ watch(session, (activeSession, _, onCleanup) => {
                         >
                     </dd>
                 </div>
-                <div v-if="completedSession">
-                    <dt>Clock Out</dt>
-                    <dd>
-                        <strong
-                            ><time :datetime="completedSession.clock_out_at">{{
-                                portalTime(completedSession.clock_out_at)
-                            }}</time></strong
-                        >
-                        <span v-if="clockOutDay !== serviceDay">{{ clockOutDay }}</span>
-                    </dd>
-                </div>
             </dl>
             <UiMobileLink
-                v-if="session"
                 :to="{ name: 'driver-live-service' }"
                 class="ui-mobile-action ui-mobile-work-action"
             >

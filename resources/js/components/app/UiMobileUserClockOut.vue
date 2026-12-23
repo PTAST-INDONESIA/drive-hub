@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import axios from 'axios';
 import { computed, onMounted, onScopeDispose, ref, watch } from 'vue';
-import { ArrowRight, Check, LogOut, MapPin, UserRound } from '@lucide/vue';
+import { ArrowRight, Car, Check, LogOut, MapPin, RotateCw, UserRound } from '@lucide/vue';
 import { motion, useReducedMotion } from 'motion-v';
 import { toast } from 'vue-sonner';
 import UiMobileAttendanceSync from './UiMobileAttendanceSync.vue';
@@ -261,13 +261,21 @@ onScopeDispose(() => {
         title="Profil User belum diatur"
         description="Hubungi admin."
     />
-    <UiMobileState
+    <section
         v-else-if="!status.assignments.length && !receipt"
-        state="empty"
-        title="Belum ada layanan pulang"
+        class="ui-mobile-panel ui-mobile-empty-card"
+        aria-labelledby="user-empty-return-title"
     >
-        <UiMobileButton variant="secondary" @click="load()">Perbarui</UiMobileButton>
-    </UiMobileState>
+        <div class="ui-mobile-driver-cta-head">
+            <span class="ui-mobile-phase-icon" aria-hidden="true">
+                <Car :size="22" :stroke-width="1.85" />
+            </span>
+            <h2 id="user-empty-return-title">Belum ada layanan pulang</h2>
+        </div>
+        <UiMobileButton variant="secondary" @click="load()">
+            <RotateCw :size="17" aria-hidden="true" />Perbarui
+        </UiMobileButton>
+    </section>
     <div v-else class="ui-mobile-user-day">
         <motion.section
             v-if="receipt"

@@ -3,10 +3,9 @@ import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { RouterView, useRoute } from 'vue-router';
 import { MotionConfig, motion, useReducedMotion } from 'motion-v';
 import { Toaster } from 'vue-sonner';
-import { UserRound, WifiOff } from '@lucide/vue';
+import { WifiOff } from '@lucide/vue';
 import AppBrand from '@/components/app/AppBrand.vue';
 import UiMobileNavigation from '@/components/app/UiMobileNavigation.vue';
-import UiMobileLink from '@/components/app/UiMobileLink.vue';
 import { useUiMobileEnvironment } from '@/composables/useUiMobileEnvironment';
 import 'vue-sonner/style.css';
 
@@ -55,14 +54,7 @@ function skipToContent(): void {
             </div>
             <header v-if="route.meta.section !== 'login'" class="ui-mobile-header">
                 <AppBrand compact company-name="PT AST INDONESIA" class="ui-mobile-brand" />
-                <UiMobileLink
-                    v-if="livePortal && portal"
-                    :to="{ name: `${portal}-live-account` }"
-                    class="ui-mobile-header-avatar"
-                    aria-label="Buka akun"
-                    ><UserRound :size="20" aria-hidden="true"
-                /></UiMobileLink>
-                <UiMobilePortalPicker v-else-if="portal" :portal="portal" />
+                <UiMobilePortalPicker v-if="!livePortal && portal" :portal="portal" />
             </header>
             <main id="ui-mobile-content" ref="content" tabindex="-1" class="ui-mobile-content">
                 <RouterView v-slot="{ Component }">

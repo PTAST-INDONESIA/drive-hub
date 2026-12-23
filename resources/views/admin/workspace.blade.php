@@ -43,6 +43,8 @@
         @include('admin.drivers')
     @elseif ($section === 'settings')
         @include('admin.smtp-settings')
+    @elseif ($section === 'database')
+        @include('admin.database-settings')
     @elseif ($section === 'report-schedules')
         @include('admin.report-schedules')
     @else

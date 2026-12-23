@@ -7,7 +7,7 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/js/app.ts', 'resources/js/admin.js', 'resources/js/ui-mobile.ts'],
+            input: ['resources/js/app.ts', 'resources/js/admin.js', 'resources/js/ui-mobile.ts', 'resources/js/setup-wizard.ts'],
             refresh: true,
         }),
         vue({ template: { transformAssetUrls: { base: null, includeAbsolute: false } } }),

@@ -2,6 +2,8 @@
 
 use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\EnsureActiveAccount;
+use App\Http\Middleware\EnsureApplicationInstalled;
+use App\Http\Middleware\EnsureApplicationNotInstalled;
 use App\Http\Middleware\EnsureRole;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -29,9 +31,13 @@ return Application::configure(basePath: dirname(__DIR__))
             ? ['next' => $request->getRequestUri()]
             : []));
         $middleware->append(AddSecurityHeaders::class);
+        $middleware->web(append: [EnsureApplicationInstalled::class]);
+        $middleware->api(append: [EnsureApplicationInstalled::class]);
         $middleware->alias([
             'account.active' => EnsureActiveAccount::class,
             'role' => EnsureRole::class,
+            'setup.installed' => EnsureApplicationInstalled::class,
+            'setup.pending' => EnsureApplicationNotInstalled::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -62,7 +62,12 @@ const locationDisplay = computed(() => {
         :title="action"
         :description="`Periksa lokasi sebelum mengonfirmasi ${action}.`"
     >
-        <div class="ui-mobile-location-result" role="status" :aria-busy="checkingLocation">
+        <div
+            class="ui-mobile-location-result"
+            :class="{ 'is-checking': checkingLocation }"
+            role="status"
+            :aria-busy="checkingLocation"
+        >
             <span
                 class="ui-mobile-location-icon"
                 :class="`ui-mobile-location-icon--${locationDisplay.tone}`"
@@ -90,7 +95,7 @@ const locationDisplay = computed(() => {
                 {{ saving ? `Mencatat ${action}…` : `Konfirmasi ${action}` }}
             </UiMobileButton>
             <UiMobileButton
-                variant="quiet"
+                variant="secondary"
                 :disabled="checkingLocation || saving"
                 @click="$emit('refresh')"
             >

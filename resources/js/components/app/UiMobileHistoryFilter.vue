@@ -77,14 +77,16 @@ async function applyCustomRange(event: SubmitEvent): Promise<void> {
 
 <template>
     <UiMobileButton
-        variant="quiet"
+        variant="secondary"
         class="ui-mobile-history-filter"
         aria-haspopup="dialog"
         :aria-expanded="filterOpen"
         @click="openFilter"
     >
-        <CalendarDays :size="20" aria-hidden="true" />
-        <span
+        <span class="ui-mobile-history-filter-icon" aria-hidden="true">
+            <CalendarDays :size="19" />
+        </span>
+        <span class="ui-mobile-history-filter-copy"
             ><small>Rentang tanggal</small><strong>{{ rangeLabel }}</strong></span
         >
         <ChevronDown :size="18" aria-hidden="true" />

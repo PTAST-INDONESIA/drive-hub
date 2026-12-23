@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { History, WifiOff, RotateCw, CircleAlert } from '@lucide/vue';
+import { Car, Clock3, History, WifiOff, RotateCw, CircleAlert } from '@lucide/vue';
 import UiMobileButton from './UiMobileButton.vue';
 
 withDefaults(
@@ -9,8 +9,9 @@ withDefaults(
         description?: string;
         retrying?: boolean;
         skeleton?: 'summary' | 'history';
+        icon?: 'history' | 'clock' | 'car';
     }>(),
-    { title: '', description: '', retrying: false, skeleton: 'summary' },
+    { title: '', description: '', retrying: false, skeleton: 'summary', icon: 'history' },
 );
 defineEmits<{ retry: [] }>();
 </script>
@@ -53,10 +54,16 @@ defineEmits<{ retry: [] }>();
         aria-live="polite"
     >
         <span class="ui-mobile-state-symbol" aria-hidden="true"
-            ><History v-if="state === 'empty'" :size="26" :stroke-width="1.6" /><WifiOff
+            ><Clock3 v-if="state === 'empty' && icon === 'clock'" :size="24" :stroke-width="1.75" /><Car
+                v-else-if="state === 'empty' && icon === 'car'"
+                :size="24"
+                :stroke-width="1.75" /><History
+                v-else-if="state === 'empty'"
+                :size="24"
+                :stroke-width="1.75" /><WifiOff
                 v-else-if="state === 'offline'"
-                :size="26"
-                :stroke-width="1.6" /><CircleAlert v-else :size="26" :stroke-width="1.6"
+                :size="24"
+                :stroke-width="1.75" /><CircleAlert v-else :size="24" :stroke-width="1.75"
         /></span>
         <h2>
             {{

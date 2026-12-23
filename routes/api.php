@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\AdminAttendanceCorrectionController;
 use App\Http\Controllers\Api\V1\AdminAttendanceDetailController;
 use App\Http\Controllers\Api\V1\AdminAttendanceReportController;
 use App\Http\Controllers\Api\V1\AdminAuditLogController;
+use App\Http\Controllers\Api\V1\AdminDatabaseSettingsController;
 use App\Http\Controllers\Api\V1\AdminOverviewController;
 use App\Http\Controllers\Api\V1\ApiStatusController;
 use App\Http\Controllers\Api\V1\AttendanceHistoryController;
@@ -22,6 +23,7 @@ use App\Http\Controllers\Api\V1\ReportScheduleController;
 use App\Http\Controllers\Api\V1\ReturnDriveInController;
 use App\Http\Controllers\Api\V1\RolePermissionController;
 use App\Http\Controllers\Api\V1\SecurityClockOutController;
+use App\Http\Controllers\Api\V1\SetupWizardController;
 use App\Http\Controllers\Api\V1\SmtpSettingsController;
 use App\Http\Controllers\Api\V1\VehicleController;
 use App\Http\Middleware\EnsureAttendanceActor;
@@ -32,10 +34,29 @@ Route::prefix('v1')->name('api.v1.')->group(function (): void {
         abort(410, 'Alur absensi lama tidak tersedia. Muat ulang aplikasi.');
     };
 
+    Route::prefix('setup')->name('setup.')->middleware(['web', 'setup.pending'])->group(function (): void {
+        Route::get('status', [SetupWizardController::class, 'status'])->name('status');
+        Route::post('database/test', [SetupWizardController::class, 'testDatabase'])->middleware('throttle:drivehub-setup')->name('database.test');
+        Route::post('database/configure', [SetupWizardController::class, 'configureDatabase'])->middleware('throttle:drivehub-setup')->name('database.configure');
+        Route::post('smtp/test', [SetupWizardController::class, 'testSmtp'])->middleware('throttle:drivehub-setup')->name('smtp.test');
+        Route::post('smtp', [SetupWizardController::class, 'saveSmtp'])->middleware('throttle:drivehub-setup')->name('smtp.save');
+        Route::post('complete', [SetupWizardController::class, 'complete'])->middleware('throttle:drivehub-setup')->name('complete');
+        Route::post('close', [SetupWizardController::class, 'closeReopen'])->middleware('throttle:drivehub-setup')->name('close');
+    });
     Route::prefix('admin/settings/smtp')->name('admin.smtp.')->middleware(['web', 'auth:web', 'account.active', 'auth.session', 'role:it'])->group(function (): void {
         Route::get('/', [SmtpSettingsController::class, 'show'])->name('show');
         Route::put('/', [SmtpSettingsController::class, 'update'])->middleware('throttle:20,1')->name('update');
         Route::post('test', [SmtpSettingsController::class, 'test'])->middleware('throttle:6,1')->name('test');
+    });
+    Route::prefix('admin/settings/database')->name('admin.database.')->middleware(['web', 'auth:web', 'account.active', 'auth.session', 'role:it'])->group(function (): void {
+        Route::get('/', [AdminDatabaseSettingsController::class, 'show'])->name('show');
+        Route::post('test', [AdminDatabaseSettingsController::class, 'test'])->middleware('throttle:15,1')->name('test');
+        Route::put('connection', [AdminDatabaseSettingsController::class, 'updateConnection'])->middleware('throttle:6,1')->name('connection.update');
+        Route::get('backup', [AdminDatabaseSettingsController::class, 'backup'])->middleware('throttle:10,1')->name('backup');
+        Route::post('import', [AdminDatabaseSettingsController::class, 'import'])->middleware('throttle:5,1')->name('import');
+        Route::post('demo', [AdminDatabaseSettingsController::class, 'seedDemo'])->middleware('throttle:6,1')->name('demo');
+        Route::post('clear', [AdminDatabaseSettingsController::class, 'clear'])->middleware('throttle:6,1')->name('clear');
+        Route::post('open-wizard', [AdminDatabaseSettingsController::class, 'openWizard'])->middleware('throttle:10,1')->name('open-wizard');
     });
     Route::prefix('admin/settings/report-schedules')->name('admin.report-schedules.')->middleware(['web', 'auth:web', 'account.active', 'auth.session', 'role:ga,it'])->group(function (): void {
         Route::get('/', [ReportScheduleController::class, 'index'])->name('index');

@@ -1,0 +1,150 @@
+@import '../views/template/full-version/assets/vendor/fonts/iconify-icons.css';
+@import '../views/template/full-version/assets/vendor/css/core.css';
+@import '../views/template/full-version/assets/vendor/libs/bs-stepper/bs-stepper.css';
+
+:root,
+[data-bs-theme='light'] {
+    --bs-primary: #183153;
+    --bs-primary-rgb: 24, 49, 83;
+    --bs-primary-contrast: #fff;
+    --bs-primary-bg-subtle: #e8eef5;
+    --bs-primary-text-emphasis: #132a48;
+    --bs-primary-border-subtle: #cbd6e4;
+    --bs-link-color: #183153;
+    --bs-link-color-rgb: 24, 49, 83;
+}
+
+.setup-wizard-body {
+    min-height: 100dvh;
+    background-color: var(--bs-body-bg, #f8f7fa);
+    padding-bottom: max(2rem, env(safe-area-inset-bottom));
+}
+
+.setup-wizard-shell {
+    max-width: 920px;
+}
+
+.setup-brand-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 0.75rem;
+    background-color: #183153;
+    box-shadow: 0 0.25rem 0.75rem rgba(24, 49, 83, 0.18);
+}
+
+.setup-brand-mark {
+    display: inline-block;
+    width: 30px;
+    height: 30px;
+    color: #fff;
+    background-color: currentColor;
+    mask: url('../js/components/app/ast-logo.png') center / contain no-repeat;
+    -webkit-mask: url('../js/components/app/ast-logo.png') center / contain no-repeat;
+}
+
+/* Vuexy bs-stepper polish */
+.setup-stepper.bs-stepper {
+    border-radius: var(--bs-border-radius-lg, 0.5rem);
+    box-shadow: var(--bs-box-shadow-sm, 0 0.125rem 0.5rem rgba(47, 43, 61, 0.08));
+}
+
+.setup-stepper .bs-stepper-header {
+    padding: 1.25rem 1.5rem;
+    gap: 0.5rem;
+}
+
+.setup-stepper .bs-stepper-content {
+    padding: 1.75rem 1.75rem 2rem;
+}
+
+.setup-stepper .step-trigger {
+    cursor: default;
+}
+
+.setup-stepper.bs-stepper .step.crossed .bs-stepper-circle {
+    background-color: var(--bs-success-bg-subtle, #ddf6e8);
+    color: var(--bs-success, #28c76f);
+}
+
+.setup-stepper.bs-stepper .step.active .bs-stepper-circle {
+    background-color: var(--bs-primary);
+    color: #fff;
+    box-shadow: 0 0.125rem 0.375rem rgba(24, 49, 83, 0.3);
+}
+
+/* Custom option cards for SQLite vs SQL Server */
+.setup-driver-card {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    padding: 0.875rem 1.125rem;
+    border: 1.5px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-lg, 0.5rem);
+    background-color: var(--bs-paper-bg, #fff);
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    height: 100%;
+}
+
+.setup-driver-card:hover:not(.is-disabled) {
+    border-color: rgba(24, 49, 83, 0.45);
+}
+
+.setup-driver-card.is-selected {
+    border-color: var(--bs-primary);
+    background-color: rgba(24, 49, 83, 0.03);
+    box-shadow: 0 0 0 1px var(--bs-primary);
+}
+
+.setup-driver-card.is-disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.setup-driver-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    border-radius: 0.5rem;
+    background-color: var(--bs-primary-bg-subtle);
+    color: var(--bs-primary);
+}
+
+.setup-stepper .content {
+    display: none;
+}
+
+.setup-stepper .content.active {
+    display: block;
+}
+
+@media (max-width: 767.98px) {
+    .setup-stepper .bs-stepper-header {
+        padding: 1rem;
+    }
+
+    .setup-stepper .bs-stepper-content {
+        padding: 1.25rem;
+    }
+
+    .setup-wizard-body input,
+    .setup-wizard-body select,
+    .setup-wizard-body textarea {
+        font-size: 16px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .setup-wizard-body *,
+    .setup-wizard-body *::before,
+    .setup-wizard-body *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}

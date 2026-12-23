@@ -173,6 +173,9 @@ class AdminAccountController extends Controller
         if ((string) $account->id === (string) $request->user()->id && ($role !== $account->role || ! $active)) {
             throw ValidationException::withMessages(['is_active' => 'Akun yang sedang digunakan tidak dapat dihapus, dinonaktifkan, atau diganti role.']);
         }
+        if ($account->is_setup_admin && ($role !== 'it' || ! $active)) {
+            throw ValidationException::withMessages(['role' => 'Akun IT utama dari setup awal tidak dapat dihapus, dinonaktifkan, atau diganti role.']);
+        }
         if ($account->role === 'it' && $account->is_active && ($role !== 'it' || ! $active) && ! User::where('role', 'it')->where('is_active', true)->where('id', '!=', $account->id)->exists()) {
             throw ValidationException::withMessages(['role' => 'Harus tersedia minimal satu akun IT aktif.']);
         }

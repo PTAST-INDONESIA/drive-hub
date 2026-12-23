@@ -54,6 +54,11 @@ class AuditLog extends RecordedModel
         'auth.logout' => ['access', 'access', 'Keluar dari aplikasi'],
         'auth.password_changed' => ['access', 'access', 'Mengganti kata sandi'],
         'role_permissions.updated' => ['access', 'permissions', 'Mengubah hak akses GA'],
+        'database.connection_updated' => ['access', 'access', 'Mengubah koneksi database'],
+        'database.backup_downloaded' => ['access', 'access', 'Mengunduh backup database'],
+        'database.imported' => ['access', 'access', 'Mengimpor database'],
+        'database.demo_seeded' => ['access', 'access', 'Memuat data contoh operasional'],
+        'database.cleared' => ['access', 'access', 'Membersihkan seluruh data database'],
 
         'master.accounts.created' => ['master', 'accounts', 'Menambah akun'],
         'master.accounts.updated' => ['master', 'accounts', 'Mengubah akun'],

@@ -2,6 +2,7 @@
 
 use App\Console\Commands\DispatchDailyAttendanceReport;
 use App\Console\Commands\DispatchMonthlyAttendanceReport;
+use App\InstallationConfig;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Console\Command;
@@ -12,8 +13,14 @@ use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 
-Schedule::command(DispatchDailyAttendanceReport::class, ['--no-interaction'])->everyMinute()->withoutOverlapping(10);
-Schedule::command(DispatchMonthlyAttendanceReport::class, ['--no-interaction'])->everyMinute()->withoutOverlapping(10);
+Schedule::command(DispatchDailyAttendanceReport::class, ['--no-interaction'])
+    ->everyMinute()
+    ->withoutOverlapping(10)
+    ->when(fn (): bool => app(InstallationConfig::class)->isInstalled());
+Schedule::command(DispatchMonthlyAttendanceReport::class, ['--no-interaction'])
+    ->everyMinute()
+    ->withoutOverlapping(10)
+    ->when(fn (): bool => app(InstallationConfig::class)->isInstalled());
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());

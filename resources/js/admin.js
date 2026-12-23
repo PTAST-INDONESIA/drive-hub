@@ -308,6 +308,10 @@ async function initializeWorkspace() {
         const { initializeSmtpSettings } = await import('./admin-smtp-settings.js');
         await initializeSmtpSettings();
     }
+    if (document.getElementById('admin-database-settings')) {
+        const { initializeDatabaseSettings } = await import('./admin-database-settings.js');
+        await initializeDatabaseSettings();
+    }
     if (document.getElementById('admin-report-schedules')) {
         const { initializeReportSchedules } = await import('./admin-report-schedules.js');
         await initializeReportSchedules();

@@ -54,6 +54,7 @@ class AdminWorkspaceController extends Controller
             'audit-reports' => ['label' => 'Riwayat Laporan & Ekspor', 'icon' => 'file-export', 'group' => 'audit', 'ability' => 'audit.view', 'audit_group' => 'reports', 'enabled' => true],
             'audit-emails' => ['label' => 'Riwayat Email', 'icon' => 'mail', 'group' => 'audit', 'ability' => 'audit.view', 'enabled' => true],
             'settings' => ['label' => 'Server SMTP', 'icon' => 'settings', 'group' => 'configuration', 'it_only' => true, 'enabled' => true],
+            'database' => ['label' => 'Pengaturan Database', 'icon' => 'database', 'group' => 'configuration', 'it_only' => true, 'enabled' => true],
             'report-schedules' => ['label' => 'Jadwal Email Laporan', 'icon' => 'calendar', 'group' => 'configuration', 'ability' => 'settings.view', 'enabled' => true],
             'account' => ['label' => 'Akun Saya', 'icon' => 'user', 'group' => 'personal', 'enabled' => true],
         ])->map(fn (array $item): array => $item + ['enabled' => false])

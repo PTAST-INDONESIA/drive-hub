@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import axios from 'axios';
 import { computed, onMounted, onScopeDispose, ref, watch } from 'vue';
-import { ArrowDownLeft, Pencil } from '@lucide/vue';
+import { ArrowDownLeft, ArrowLeft, Clock3, Pencil } from '@lucide/vue';
 import { toast } from 'vue-sonner';
 import UiMobileAttendanceSync from './UiMobileAttendanceSync.vue';
 import UiMobileButton from './UiMobileButton.vue';
@@ -291,20 +291,28 @@ onScopeDispose(() => {
         title="Profil Driver belum diatur"
         description="Hubungi admin."
     />
-    <UiMobileState v-else-if="!status.session_id" state="empty" title="Clock In dulu">
-        <UiMobileLink
-            :to="{ name: 'driver-live-home' }"
-            class="ui-mobile-button ui-mobile-button--secondary"
-            >Ke Beranda</UiMobileLink
-        >
-    </UiMobileState>
+    <section
+        v-else-if="!status.session_id"
+        class="ui-mobile-panel ui-mobile-empty-card"
+        aria-labelledby="driver-return-locked-title"
+    >
+        <div class="ui-mobile-driver-cta-head">
+            <span class="ui-mobile-phase-icon" aria-hidden="true">
+                <Clock3 :size="20" />
+            </span>
+            <h1 id="driver-return-locked-title">Clock In terlebih dahulu</h1>
+        </div>
+        <UiMobileLink :to="{ name: 'driver-live-home' }" class="ui-mobile-action">
+            <ArrowLeft :size="18" aria-hidden="true" />Ke Beranda
+        </UiMobileLink>
+    </section>
     <section
         v-else
         class="ui-mobile-panel ui-mobile-departure-section"
         aria-labelledby="driver-return-title"
     >
         <div class="ui-mobile-work-heading">
-            <h2 id="driver-return-title" ref="heading" tabindex="-1">Drive In Pulang</h2>
+            <h1 id="driver-return-title" ref="heading" tabindex="-1">Drive In Pulang</h1>
             <UiMobileStatus v-if="assignment" tone="warning">Menunggu Clock Out</UiMobileStatus>
         </div>
         <template v-if="assignment && !editing">
@@ -374,7 +382,13 @@ onScopeDispose(() => {
                 search-placeholder="Cari model atau plat"
                 :error="fieldErrors.vehicle_id?.[0]"
             />
-            <p v-if="saveError" class="ui-mobile-field-message" role="alert">{{ saveError }}</p>
+            <p
+                v-if="saveError"
+                class="ui-mobile-field-message ui-mobile-field-message--danger"
+                role="alert"
+            >
+                {{ saveError }}
+            </p>
             <div :class="{ 'ui-mobile-button-pair': editing }">
                 <UiMobileButton
                     v-if="editing"

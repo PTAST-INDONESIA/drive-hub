@@ -35,6 +35,7 @@ class User extends Authenticatable
             'email_verified_at' => UtcDateTimeCast::class,
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'is_setup_admin' => 'boolean',
             'must_change_password' => 'boolean',
         ];
     }

@@ -144,7 +144,7 @@ function timeOnDay(value: string | null | undefined, day: string): string {
                         <small>{{ weekday.format(historyDayDate(entry.day)) }}</small>
                     </time>
                     <span class="ui-mobile-history-row-text">
-                        <strong v-if="isDriver">{{
+                        <strong v-if="isDriver" :class="{ 'is-waiting': !entry.clock_out_at }">{{
                             entry.clock_out_at
                                 ? portalDuration(entry.duration_minutes)
                                 : 'Belum Clock Out'
@@ -156,7 +156,9 @@ function timeOnDay(value: string | null | undefined, day: string): string {
                         </span>
                         <span v-else>{{
                             entry.clock_out_at
-                                ? `Clock Out ${timeOnDay(entry.clock_out_at, entry.day)}`
+                                ? [timeOnDay(entry.clock_out_at, entry.day), entry.clock_out_location]
+                                      .filter(Boolean)
+                                      .join(' · ')
                                 : 'Menunggu Clock Out'
                         }}</span>
                     </span>

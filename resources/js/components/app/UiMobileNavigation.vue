@@ -1,14 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
-import { LayoutGroup, motion, useReducedMotion } from 'motion-v';
 import { House, History, UserRound, Route } from '@lucide/vue';
 import UiMobileLink from './UiMobileLink.vue';
 import type { UiMobileRole } from '@/lib/ui-mobile-storage';
 
 const props = defineProps<{ portal: UiMobileRole }>();
 const route = useRoute();
-const reduced = useReducedMotion();
 const destinations = computed(() => [
     { section: 'home', suffix: '', label: 'Beranda', icon: House },
     ...(props.portal === 'driver'
@@ -25,32 +23,33 @@ const destinations = computed(() => [
         :class="{ 'ui-mobile-nav--four': portal === 'driver' }"
         aria-label="Menu portal"
     >
-        <LayoutGroup :id="`ui-mobile-nav-${portal}`">
-            <UiMobileLink
-                v-for="item in destinations"
-                :key="item.section"
-                :to="
-                    route.meta.livePortal
-                        ? { name: `${portal}-live-${item.section}` }
-                        : {
-                              name: `ui-mobile-${portal}${item.suffix}`,
-                              query: portal === 'driver' ? { hari: route.query.hari } : undefined,
-                          }
-                "
-                class="ui-mobile-nav-link"
-                :class="{ 'is-current': route.meta.section === item.section }"
-                :aria-current="route.meta.section === item.section ? 'page' : undefined"
-            >
-                <motion.span
-                    v-if="route.meta.section === item.section"
-                    :layout-id="reduced ? undefined : 'ui-mobile-active-tab'"
-                    class="ui-mobile-nav-indicator"
-                    aria-hidden="true"
-                    :transition="{ type: 'spring', bounce: 0, duration: 0.35 }"
-                />
-                <component :is="item.icon" :size="21" :stroke-width="1.8" aria-hidden="true" />
-                <span>{{ item.label }}</span>
-            </UiMobileLink>
-        </LayoutGroup>
+        <UiMobileLink
+            v-for="item in destinations"
+            :key="item.section"
+            :to="
+                route.meta.livePortal
+                    ? { name: `${portal}-live-${item.section}` }
+                    : {
+                          name: `ui-mobile-${portal}${item.suffix}`,
+                          query: portal === 'driver' ? { hari: route.query.hari } : undefined,
+                      }
+            "
+            class="ui-mobile-nav-link"
+            :class="{ 'is-current': route.meta.section === item.section }"
+            :aria-current="route.meta.section === item.section ? 'page' : undefined"
+        >
+            <span
+                v-if="route.meta.section === item.section"
+                class="ui-mobile-nav-bar"
+                aria-hidden="true"
+            />
+            <component
+                :is="item.icon"
+                :size="21"
+                :stroke-width="route.meta.section === item.section ? 2.25 : 1.75"
+                aria-hidden="true"
+            />
+            <span>{{ item.label }}</span>
+        </UiMobileLink>
     </nav>
 </template>
