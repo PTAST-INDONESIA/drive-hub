@@ -27,6 +27,7 @@ RUN npm run build
 FROM php:${PHP_VERSION}-fpm-bookworm AS runtime
 
 ENV DEBIAN_FRONTEND=noninteractive \
+    TZ=Asia/Jakarta \
     ACCEPT_EULA=Y \
     COMPOSER_ALLOW_SUPERUSER=1 \
     COMPOSER_NO_INTERACTION=1
@@ -98,11 +99,14 @@ COPY docker/php/zz-drivehub.conf /usr/local/etc/php-fpm.d/zz-drivehub.conf
 COPY docker/supervisor/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 
-# Normalize line endings (safe when built from Windows) and make entrypoint executable
+# Normalize line endings (safe when built from Windows), verify configs & make entrypoint executable
 RUN rm -f /etc/nginx/sites-enabled/default \
     && ln -s /etc/nginx/sites-available/default /etc/nginx/sites-enabled/default \
     && sed -i 's/\r$//' /usr/local/bin/entrypoint.sh \
-    && chmod +x /usr/local/bin/entrypoint.sh
+    && chmod +x /usr/local/bin/entrypoint.sh \
+    && php -r 'foreach (["pdo_sqlite","pdo_sqlsrv","sqlsrv","zip","gd","intl","bcmath","pcntl"] as $e) { if (!extension_loaded($e)) { fwrite(STDERR, "Missing PHP ext: $e\n"); exit(1); } } echo "ALL_PHP_EXT_OK\n";' \
+    && nginx -t \
+    && php-fpm -t
 
 EXPOSE 80
 
