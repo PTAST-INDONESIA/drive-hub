@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import axios from 'axios';
 import { computed, onMounted, onScopeDispose, ref, watch } from 'vue';
-import { Check, LogOut, MapPin, UserRound } from '@lucide/vue';
+import { ArrowRight, Check, LogOut, MapPin, UserRound } from '@lucide/vue';
+import { motion, useReducedMotion } from 'motion-v';
 import { toast } from 'vue-sonner';
 import UiMobileAttendanceSync from './UiMobileAttendanceSync.vue';
 import UiMobileAttendanceLocationSheet from './UiMobileAttendanceLocationSheet.vue';
 import UiMobileButton from './UiMobileButton.vue';
+import UiMobileLink from './UiMobileLink.vue';
 import UiMobileState from './UiMobileState.vue';
+import UiMobileStatus from './UiMobileStatus.vue';
 import type { GpsFix, LocationCheck } from '@/lib/gps';
 import { portalTime } from '@/lib/mobile-portal';
 import { isAttendanceRetryable } from '@/lib/attendance-sync';
@@ -33,13 +36,24 @@ interface ClockOutReceipt {
     assignment_id: string;
     clock_out_at: string;
     location_name: string;
+    driver_name?: string;
+    vehicle_label?: string;
+    plate_number?: string;
 }
 
 type ClockOutAttempt = GpsFix & { assignment_id: string; idempotency_key: string };
 
 const endpoint = '/portal/mess-clock-out';
+const reducedMotion = useReducedMotion();
+const receiptDateFormat = new Intl.DateTimeFormat('id-ID', {
+    dateStyle: 'medium',
+    timeZone: 'Asia/Jakarta',
+});
 const status = ref<MessClockOutStatus | null>(null);
 const receipt = ref<ClockOutReceipt | null>(null);
+const receiptDate = computed(() =>
+    receipt.value ? receiptDateFormat.format(new Date(receipt.value.clock_out_at)) : '',
+);
 const loading = ref(true);
 const loadError = ref('');
 const savingAssignment = ref<string | null>(null);
@@ -134,7 +148,20 @@ async function clockOut(id: string): Promise<void> {
             headers: sync.headers,
         });
         if (signal.aborted) return;
-        receipt.value = response.data.data;
+        const completedAssignment = status.value?.assignments.find(
+            ({ id: assignmentId }) => assignmentId === id,
+        );
+        receipt.value = {
+            ...response.data.data,
+            driver_name: completedAssignment?.driver_name,
+            vehicle_label: completedAssignment
+                ? [completedAssignment.vehicle_brand, completedAssignment.vehicle_model]
+                      .filter(Boolean)
+                      .join(' ')
+                      .trim()
+                : undefined,
+            plate_number: completedAssignment?.plate_number,
+        };
         selectedId.value = null;
         if (status.value) {
             status.value.assignments = status.value.assignments.filter(
@@ -242,15 +269,74 @@ onScopeDispose(() => {
         <UiMobileButton variant="secondary" @click="load()">Perbarui</UiMobileButton>
     </UiMobileState>
     <div v-else class="ui-mobile-user-day">
-        <div v-if="receipt" class="ui-mobile-panel" aria-live="polite">
-            <p class="ui-mobile-user-confirmation">
-                <Check :size="18" aria-hidden="true" /> Clock Out pukul
-                {{ portalTime(receipt.clock_out_at) }}
-            </p>
-            <p class="ui-mobile-user-pickup-place">
-                <MapPin :size="16" aria-hidden="true" />{{ receipt.location_name }}
-            </p>
-        </div>
+        <motion.section
+            v-if="receipt"
+            :key="receipt.assignment_id"
+            class="ui-mobile-panel ui-mobile-clock-out-receipt"
+            aria-labelledby="clock-out-receipt-title"
+            aria-live="polite"
+            :initial="{
+                opacity: 0,
+                y: reducedMotion ? 0 : 10,
+                scale: reducedMotion ? 1 : 0.985,
+            }"
+            :animate="{ opacity: 1, y: 0, scale: 1 }"
+            :transition="
+                reducedMotion
+                    ? { type: 'tween', duration: 0.15, ease: 'easeOut' }
+                    : { type: 'spring', bounce: 0, duration: 0.38 }
+            "
+        >
+            <div class="ui-mobile-clock-out-receipt-head">
+                <span class="ui-mobile-clock-out-receipt-icon" aria-hidden="true">
+                    <Check :size="20" />
+                </span>
+                <div class="ui-mobile-clock-out-receipt-title">
+                    <h2 id="clock-out-receipt-title">Clock Out tercatat</h2>
+                    <time :datetime="receipt.clock_out_at">{{ receiptDate }}</time>
+                </div>
+                <UiMobileStatus tone="success">Selesai</UiMobileStatus>
+            </div>
+            <div class="ui-mobile-clock-out-receipt-summary">
+                <p class="ui-mobile-clock-out-receipt-time">
+                    <time :datetime="receipt.clock_out_at">{{
+                        portalTime(receipt.clock_out_at)
+                    }}</time>
+                    <small>WIB</small>
+                </p>
+                <p class="ui-mobile-clock-out-receipt-location">
+                    <MapPin :size="16" aria-hidden="true" />
+                    <span>{{ receipt.location_name }}</span>
+                </p>
+            </div>
+            <dl
+                v-if="receipt.driver_name || receipt.vehicle_label || receipt.plate_number"
+                class="ui-mobile-work-times ui-mobile-clock-out-vehicle"
+            >
+                <div v-if="receipt.driver_name">
+                    <dt>Driver</dt>
+                    <dd>
+                        <strong>{{ receipt.driver_name }}</strong>
+                    </dd>
+                </div>
+                <div v-if="receipt.vehicle_label || receipt.plate_number">
+                    <dt>Kendaraan</dt>
+                    <dd>
+                        <strong>{{ receipt.vehicle_label || receipt.plate_number }}</strong>
+                        <span v-if="receipt.vehicle_label && receipt.plate_number">{{
+                            receipt.plate_number
+                        }}</span>
+                    </dd>
+                </div>
+            </dl>
+            <UiMobileLink
+                v-if="!status.assignments.length"
+                :to="{ name: 'user-live-history' }"
+                class="ui-mobile-action ui-mobile-button--secondary ui-mobile-work-action"
+            >
+                Lihat riwayat<ArrowRight :size="18" aria-hidden="true" />
+            </UiMobileLink>
+        </motion.section>
         <section
             v-for="assignment in status.assignments"
             :key="assignment.id"
